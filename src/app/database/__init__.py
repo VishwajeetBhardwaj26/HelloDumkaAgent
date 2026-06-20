@@ -1,3 +1,3 @@
-from app.database.connection import connect_mongodb
+from app.database.connection import getCollection, initMongo
 
-__all__ = ["connect_mongodb"]
+__all__ = ["initMongo", "getCollection"]
