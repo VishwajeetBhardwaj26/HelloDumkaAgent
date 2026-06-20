@@ -1,2 +1,3 @@
+from datetime import datetime
 def log(message: str) -> None:
-    print(message)
+    print(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} | {message}")
