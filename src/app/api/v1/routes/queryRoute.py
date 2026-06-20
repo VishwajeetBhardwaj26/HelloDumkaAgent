@@ -8,5 +8,13 @@ agentGraph = buildAgentGraph()
 
 @router.post("/query", response_model=QueryResponse)
 def testQuery(request: QueryRequest) -> QueryResponse:
-    result = agentGraph.invoke({"query": request.query, "intent": {}})
+    result = agentGraph.invoke(
+        {
+            "query": request.query,
+            "intent": {},
+            "isValid": False,
+            "validationErrors": [],
+            "retryCount": 0,
+        }
+    )
     return QueryResponse(intent=result["intent"])
