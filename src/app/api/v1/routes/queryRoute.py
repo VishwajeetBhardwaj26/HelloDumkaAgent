@@ -12,10 +12,17 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         {
             "query": request.query,
             "intent": {},
+            "route": "",
             "metadataFilter": {},
+            "vectorFilter": {},
             "isValid": False,
             "validationErrors": [],
             "retryCount": 0,
         }
     )
-    return QueryResponse(intent=result["intent"], metadataFilter=result["metadataFilter"])
+    return QueryResponse(
+        intent=result["intent"],
+        route=result.get("route", ""),
+        metadataFilter=result.get("metadataFilter", {}),
+        vectorFilter=result.get("vectorFilter", {}),
+    )
