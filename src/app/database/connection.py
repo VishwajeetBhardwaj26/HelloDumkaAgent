@@ -1,17 +1,12 @@
 import os
 from pathlib import Path
-
 from dotenv import load_dotenv
 from pymongo import MongoClient
 from pymongo.collection import Collection
-
-from app.utils import log
-
+from app.utils.logger import log
 load_dotenv(Path(__file__).resolve().parents[3] / ".env" / ".env")
-
 _mongoClient = None
 _dbName = None
-
 
 def initMongo() -> None:
     global _mongoClient, _dbName
@@ -20,7 +15,6 @@ def initMongo() -> None:
     _mongoClient = MongoClient(uri)
     _mongoClient.admin.command("ping")
     log(f"Connected to MongoDB: {_dbName}")
-
 
 def getCollection(collectionName: str) -> Collection:
     return _mongoClient[_dbName][collectionName]
