@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
 
-BASE_DIR = Path(__file__).parent
-PROD_FILE = BASE_DIR / "query_categories_prod.json"
-GROUPS_FILE = BASE_DIR / "query_category_groups.json"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+PROD_FILE = DATA_DIR / "query_categories_prod.json"
+GROUPS_FILE = DATA_DIR / "query_category_groups.json"
 
 
 def getGroupNames() -> list[str]:

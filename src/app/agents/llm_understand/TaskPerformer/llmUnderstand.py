@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from app.agents.query_router.TaskPerformer.taxonomyUtils import getGroupNames, getGroupTaxonomy, getTaxonomySets
+from app.utils.taxonomyUtils import getGroupNames, getGroupTaxonomy, getTaxonomySets
 from app.utils import askOpenai, log
 
 PROMPT_FILE = Path(__file__).with_name("queryIntentPrompt.txt")

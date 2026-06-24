@@ -1,4 +1,4 @@
-from app.agents.query_router.TaskPerformer.taxonomyUtils import (
+from app.utils.taxonomyUtils import (
     isInGroupList,
     isValidCategory,
     isValidSubcategory,

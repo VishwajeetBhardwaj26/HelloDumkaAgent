@@ -1,8 +1,5 @@
 import os
-
 from app.utils import getMongoData, log
-
-
 def applyMetadataFilter(intent: dict) -> dict:
     filters = intent.get("filters", {})
     query = {}

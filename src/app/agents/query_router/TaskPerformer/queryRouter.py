@@ -1,16 +1,17 @@
-import json
-from pathlib import Path
-TAXONOMY_FILE = Path(__file__).with_name("query_categories_prod.json")
+from app.utils.taxonomyUtils import getTaxonomySets
+
 
 def _loadTaxonomy() -> dict:
-    data = json.loads(TAXONOMY_FILE.read_text(encoding="utf-8"))
+    sets = getTaxonomySets()
     return {
-        "category": {item.lower() for item in data["fields"]["category"]},
-        "subCategory": {item.lower() for item in data["fields"]["subCategory"]},
+        "category": set(sets["category"].keys()),
+        "subCategory": set(sets["subCategory"].keys()),
     }
+
 
 def _isKnown(value: str | None, known: set[str]) -> bool:
     return bool(value and value.strip().lower() in known)
+
 
 def routeQuery(intent: dict) -> str:
     filters = intent.get("filters", {})
