@@ -8,6 +8,7 @@ agentGraph = buildAgentGraph()
 
 @router.post("/query", response_model=QueryResponse)
 def testQuery(request: QueryRequest) -> QueryResponse:
+    print("Reached")
     result = agentGraph.invoke(
         {
             "query": request.query,

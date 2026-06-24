@@ -10,3 +10,4 @@ class GraphState(TypedDict):
     isValid: bool
     validationErrors: list[str]
     retryCount: int
+    relaxLevel: int
