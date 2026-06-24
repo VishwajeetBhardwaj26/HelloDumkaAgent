@@ -6,9 +6,12 @@ from app.utils import getMongoData, log
 def applyMetadataFilter(intent: dict) -> dict:
     filters = intent.get("filters", {})
     query = {}
-    for key in ("category", "subcategory", "locality"):
-        if filters.get(key):
-            query[key] = filters[key]
+    if filters.get("category"):
+        query["category"] = filters["category"]
+    if filters.get("subcategory"):
+        query["subCategory"] = filters["subcategory"]
+    if filters.get("locality"):
+        query["locality"] = filters["locality"]
     if filters.get("services"):
         query["services"] = {"$in": filters["services"]}
     if filters.get("min_rating") is not None:

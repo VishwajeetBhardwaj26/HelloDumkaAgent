@@ -4,8 +4,13 @@ from app.utils import log
 
 
 def queryRouterNode(state: GraphState) -> GraphState:
-    route = routeQuery(state["intent"])
-    log(f"Query routed to: {route}")
+    intent = state["intent"]
+    filters = intent.get("filters", {})
+    route = routeQuery(intent)
+    log(
+        f"Final category: {filters.get('category')}, "
+        f"subcategory: {filters.get('subcategory')} -> {route}"
+    )
     return {"route": route}
 
 

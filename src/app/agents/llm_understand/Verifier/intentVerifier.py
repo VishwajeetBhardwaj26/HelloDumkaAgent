@@ -1,3 +1,9 @@
+from app.agents.query_router.TaskPerformer.taxonomyUtils import (
+    isInGroupList,
+    isValidCategory,
+    isValidSubcategory,
+)
+
 REQUIRED_KEYS = (
     "intent",
     "resolved_query",
@@ -26,6 +32,18 @@ def verifyQueryIntent(intent: dict) -> dict:
         errors.extend(f"missing filters.{key}" for key in FILTER_KEYS if key not in filters)
         if not isinstance(filters.get("services"), list):
             errors.append("filters.services must be a list")
+        if not isValidCategory(filters.get("category")):
+            errors.append("invalid filters.category")
+        if not isValidSubcategory(filters.get("subcategory")):
+            errors.append("invalid filters.subcategory")
+        group = intent.get("group")
+        if group:
+            if not isInGroupList(filters.get("category"), group, "category"):
+                errors.append("filters.category not in selected group")
+            if not isInGroupList(filters.get("subcategory"), group, "subcategory"):
+                errors.append("filters.subcategory not in selected group")
+        if filters.get("subcategory") and not filters.get("category"):
+            errors.append("filters.category required when subcategory is set")
 
     confidence = intent.get("confidence")
     if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
