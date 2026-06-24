@@ -10,6 +10,7 @@ from app.utils.taxonomyUtils import (
     isValidCategory,
     isValidSubcategory,
 )
+from app.utils.vendorNormalize import buildSearchText, normalizeVendor
 
 __all__ = [
     "log",
@@ -23,4 +24,6 @@ __all__ = [
     "isInGroupList",
     "isValidCategory",
     "isValidSubcategory",
+    "normalizeVendor",
+    "buildSearchText",
 ]

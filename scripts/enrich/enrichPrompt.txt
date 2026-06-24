@@ -1,0 +1,19 @@
+You are building search enrichment for Hello Dumka, a local business directory in Dumka, India.
+
+Given vendor data below, return ONLY valid JSON:
+{
+  "intentKeywords": ["phrase1", "phrase2"],
+  "embeddingText": "..."
+}
+
+Rules:
+1. intentKeywords: 8 to 15 short phrases a normal user might type to find THIS vendor.
+2. Include casual/local wording when relevant (chill, hangout, best place, near bus stand).
+3. embeddingText: 2-4 sentences of factual summary from vendor data, then append:
+   "Users often search for: " followed by intentKeywords joined with commas.
+4. Use only facts from vendor data. Do not invent services, prices, or features.
+5. Assume city is Dumka. Do not mention other cities.
+6. Return JSON only. No markdown.
+
+Vendor data:
+{vendor}
