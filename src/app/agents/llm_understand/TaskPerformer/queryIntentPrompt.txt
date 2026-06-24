@@ -41,39 +41,54 @@ Resolved Query Rules:
 
 Category Rules:
 
-Choose the most likely vendor category mentioned by the user.
+Selected group: {group}
 
-Examples:
+Pick filters.category only from this list (exact match):
+{categories}
 
-photographer → Photographer
-school → School
-hospital → Hospital
-cafe → Cafe
-restaurant → Restaurant
-gym → Gym
-hotel → Hotel
-doctor → Doctor
+IMPORTANT:
+- When you set subcategory, you MUST also set category from the list above.
+- category and subcategory must both come from the lists above for this group only.
+- Match category to subcategory (e.g. Wedding Planner → Event Services or Event).
 
-If category is not clearly mentioned, return null.
+Examples (user phrase → category + subcategory):
+- plan my wedding, wedding planning, help plan wedding → Event Services + Wedding Planner
+- wedding venue, place for wedding, marriage hall → Event or Banquet Hall + Wedding Venue
+- wedding photographer → Photographers + Photography
+- wedding video → Music And Video Services or Photographers + Photography & Video
 
 Subcategory Rules:
 
-Extract more specific business types when explicitly mentioned.
+Pick filters.subcategory only from this list (exact match):
+{subcategories}
 
-Examples:
+IMPORTANT:
+- Always try to set subcategory when the user query matches or implies any item in the list above.
+- Use semantic matching: map user phrases to the closest exact list value.
+- Do NOT leave subcategory null if a reasonable list match exists.
+- Prefer setting both category and subcategory together when possible.
 
-Wedding Photographer
-Pre-Wedding Photographer
-CBSE School
-Dental Hospital
+Examples (user phrase → filters.subcategory):
+- plan my wedding, wedding planning, help organizing wedding → Wedding Planner (NOT Wedding Venue)
+- wedding venue, marriage hall, banquet for wedding → Wedding Venue
+- wedding video, wedding videography, video recording, cinematic video → Photography & Video
+- wedding photos, wedding photography, photographer → Photography
+- wedding planning, event planning → Wedding Planner
+- wedding venue, banquet → Wedding Venue
+- wedding band, live music → Wedding Bands
 
-Otherwise return null.
+Category vs subcategory vs services:
+- subcategory = business type from the taxonomy list above (required when a list match exists)
+- services = only extra specifics NOT already captured by category or subcategory
+- Do NOT put taxonomy-mappable terms only in services; set subcategory first
 
 Service Rules:
 
-Extract specific services requested by the user.
+Extract extra specific services only when they add detail beyond category and subcategory.
 
-Examples:
+Do not duplicate taxonomy values in services. If a term maps to category or subcategory, put it there instead.
+
+Examples of service extras (after subcategory is set):
 
 Drone Photography
 Wedding Photography

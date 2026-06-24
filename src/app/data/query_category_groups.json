@@ -1,0 +1,360 @@
+{
+  "groups": {
+    "Agriculture & Industrial": {
+      "categories": [
+        "Agricultural Machinery",
+        "Agriculture Equipment And Machinery",
+        "Industrial Machinery",
+        "Manufacturing",
+        "Mineral Water Suppliers",
+        "Solar Energy"
+      ],
+      "subCategories": [
+        "Commercial & Industrial",
+        "Heavy Machinery",
+        "Industrial Kitchen Equipment & Supplies",
+        "Industrial Supplies",
+        "Solar Energy"
+      ]
+    },
+    "Automobile & Transport": {
+      "categories": [
+        "Automobile",
+        "Automobile Repair Services",
+        "Automobile Services",
+        "Automotive",
+        "Automotive Services",
+        "Electric Vehicle Dealer",
+        "Motorcycle Dealer",
+        "Transport"
+      ],
+      "subCategories": [
+        "Automobile & Transport",
+        "Logistics & Transport",
+        "Transport & Logistics"
+      ]
+    },
+    "Education & Training": {
+      "categories": [
+        "Book Shops",
+        "Computer Training Center",
+        "Computer Training Institute",
+        "Education",
+        "Educational Institution",
+        "Music Classes",
+        "Nursery",
+        "Plant Nursery",
+        "School"
+      ],
+      "subCategories": [
+        "Art & Craft",
+        "Coaching & Tuition",
+        "Computer Training",
+        "Education & Training",
+        "Language Classes",
+        "Music & Dance",
+        "Pet Grooming & Training",
+        "School & College",
+        "Vocational Training"
+      ]
+    },
+    "Events & Entertainment": {
+      "categories": [
+        "Banquet Hall",
+        "Entertainment",
+        "Event",
+        "Event Services",
+        "Music And Video Services",
+        "Photographers"
+      ],
+      "subCategories": [
+        "Entertainment & Leisure",
+        "Event & Exhibition",
+        "Event Management & Decor",
+        "Event Organizers",
+        "Flower Decoration",
+        "Photography",
+        "Photography & Video",
+        "Tour Operator",
+        "Travel",
+        "Travel & Tourism",
+        "Travel Agency",
+        "Wedding Bands",
+        "Wedding Planner",
+        "Wedding Venue"
+      ]
+    },
+    "Fashion & Beauty": {
+      "categories": [
+        "Apparel And Fashion",
+        "Beauty Salon",
+        "Florists",
+        "Jewelry",
+        "Personal Care",
+        "Salons"
+      ],
+      "subCategories": [
+        "Apparel & Clothing",
+        "Beauty & Hair",
+        "Bridal Wear & Jewelry",
+        "Fashion & Beauty",
+        "Fashion & Jewelry",
+        "Hair & Beauty",
+        "Jewelry & Watch",
+        "Tailor & Boutique"
+      ]
+    },
+    "Food & Hospitality": {
+      "categories": [
+        "Coffee Shops",
+        "Cyber Cafe",
+        "Food",
+        "Food And Beverage",
+        "Food And Beverages",
+        "Food And Drink",
+        "Fuel Station",
+        "Hospitality",
+        "Hospitality And Dining",
+        "Hostel",
+        "Hotel",
+        "Lodging",
+        "Lodging Services",
+        "Restaurant"
+      ],
+      "subCategories": [
+        "Catering Service",
+        "Fast Food",
+        "Hotel",
+        "Hotel & Resort",
+        "Multi Cuisine Restaurant",
+        "Restaurants, Cafes & Bars",
+        "Street Food"
+      ]
+    },
+    "Health & Medical": {
+      "categories": [
+        "Dental Clinic",
+        "Health And Fitness",
+        "Health And Wellness",
+        "Health Care",
+        "Healthcare",
+        "Healthcare Clinic",
+        "Hospital",
+        "Hospital / Nursing Home",
+        "Medical",
+        "Medical Camp",
+        "Pharmaceutical Distributor",
+        "Wellness And Health"
+      ],
+      "subCategories": [
+        "Doctor & Clinic",
+        "Health & Wellness",
+        "Hospital & Nursing Home",
+        "Pet Store & Clinic"
+      ]
+    },
+    "Home & Construction": {
+      "categories": [
+        "Aluminium Fabricators",
+        "Borewell Contractors",
+        "Building Materials",
+        "Construction",
+        "Construction Services",
+        "Contractors",
+        "Electrical",
+        "Electrical Equipment Supplier",
+        "Fabrication Services",
+        "Furniture",
+        "Furniture Dealers",
+        "Furniture Vendor",
+        "Hardware",
+        "Home Appliances",
+        "Home Construction Materials",
+        "Home Improvement",
+        "Interior Designers",
+        "Office Furniture",
+        "Real Estate",
+        "Steel Fabrication"
+      ],
+      "subCategories": [
+        "Ayurveda & Homeopathy",
+        "Building Material",
+        "Civil Contractor",
+        "Computer Hardware & Networking",
+        "Construction & Architecture",
+        "Construction Equipment",
+        "Electrical & Plumber",
+        "Electricals",
+        "Furniture",
+        "Furniture & Decor",
+        "Hardware",
+        "Home & Decor",
+        "Home & Garden",
+        "Home Appliance",
+        "Home Appliances",
+        "Home Cleaning & Pest Control",
+        "Home Repair & Maintenance",
+        "Home Security & Automation",
+        "Interior Design",
+        "Interior Designer",
+        "Real Estate & Construction",
+        "Real Estate Agent",
+        "Steel & Cement",
+        "Tiles & Marble",
+        "Tools & Hardware"
+      ]
+    },
+    "Other & Services": {
+      "categories": [
+        "Sports",
+        "Appliance Repair Service",
+        "Fitness",
+        "Fitness Center",
+        "Gym",
+        "Mobile Phone Repair And Services",
+        "Service",
+        "Services",
+        "Television Services"
+      ],
+      "subCategories": [
+        "AC Repair & Service",
+        "Advertising",
+        "Animal Feed & Supply",
+        "App Development",
+        "Art & Decor",
+        "Auto Parts & Accessories",
+        "Bags & Leather",
+        "Bakery",
+        "Beer Parlour",
+        "Bike Dealer & Service",
+        "Buffet",
+        "Car Dealer & Service",
+        "Car Rental",
+        "Car Wash & Detailing",
+        "Cinema & Theater",
+        "Club & Resort",
+        "Computer & Laptop",
+        "Cosmetics",
+        "Curtains & Blinds",
+        "Dessert & Cakes",
+        "Diagnostic Center",
+        "Fine Dining",
+        "Flight & Train Booking",
+        "Footwear & Accessories",
+        "Gaming & Sports",
+        "Glass",
+        "Gym & Fitness",
+        "Gym & Fitness Center",
+        "Import & Export",
+        "Kitchenware",
+        "Lighting",
+        "Media & News",
+        "Miscellaneous",
+        "Mobile & Accessories",
+        "NGO & Social Service",
+        "Other Services",
+        "Packers & Movers",
+        "Paint",
+        "Painting & Waterproofing",
+        "Park & Garden",
+        "Pest Control",
+        "Pet & Animal",
+        "Pharmacy & Medicine",
+        "Plywood",
+        "Plywood & Glass",
+        "Public Utility",
+        "Pubs & Lounges",
+        "Restobar",
+        "Sanitary",
+        "Security & Surveillance",
+        "Spa & Massage",
+        "Sports & Fitness",
+        "Toy & Hobby",
+        "Visa & Passport",
+        "Warehousing",
+        "Web Development",
+        "Yoga & Meditation"
+      ]
+    },
+    "Professional & Business": {
+      "categories": [
+        "Consultancy",
+        "Digital Service Center",
+        "Financial Services",
+        "Government Service Center",
+        "Online Services",
+        "Organisation",
+        "Printing Services",
+        "Professional Services",
+        "Recruitment Agency",
+        "Religious Organisation",
+        "Service Center",
+        "Telecommunication Services"
+      ],
+      "subCategories": [
+        "Accounting & Audit",
+        "Business & Professional Services",
+        "CA & Tax",
+        "Courier Service",
+        "Digital Marketing",
+        "Financial Advisor",
+        "Government & NGO",
+        "Government Office",
+        "HR & Recruitment",
+        "IT & Software",
+        "IT Consulting",
+        "Insurance Agent",
+        "Legal & Law",
+        "Marketing & Advertising",
+        "Packaging & Logistics",
+        "Printing & Publishing",
+        "Printing Press",
+        "Software Development"
+      ]
+    },
+    "Religious & Spiritual": {
+      "categories": [
+        "Spiritual Services"
+      ],
+      "subCategories": [
+        "Religious Place"
+      ]
+    },
+    "Retail & Shopping": {
+      "categories": [
+        "Clothing Store",
+        "Departmental Store",
+        "Electrical Shop",
+        "Electrical Store",
+        "Electronic Goods",
+        "Electronics",
+        "Furniture Shop",
+        "Furniture Store",
+        "Gift Shop",
+        "Grocery Store",
+        "Grocery Stores",
+        "Hardware Shop",
+        "Religious Goods Store",
+        "Retail",
+        "Shop",
+        "Shopping",
+        "Sporting Goods Store",
+        "Stationery",
+        "Store",
+        "Tailor Shop",
+        "Wholesale And Retailer Of Marble"
+      ],
+      "subCategories": [
+        "Electrical Store",
+        "Electronic & Gadget",
+        "Gift & Stationery",
+        "Hardware Store",
+        "Mall & Shopping Center",
+        "Paint Store",
+        "Sanitaryware Store",
+        "Shopping & Retail",
+        "Supermarket & Grocery"
+      ]
+    }
+  }
+}
