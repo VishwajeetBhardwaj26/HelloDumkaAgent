@@ -2,12 +2,13 @@ from app.agents.metadata_filter.TaskPerformer.metadataFilter import applyMetadat
 from app.state.schemas.graphState import GraphState
 from app.utils import log
 
+END = "END"
 
 def metadataFilterNode(state):
+
     return {
         "metadataFilter": applyMetadataFilter(
-            state["intent"],
-            state.get("relaxLevel", 0)
+            state["intent"]
         )
     }
 def metadataRelaxNode(state):
@@ -23,20 +24,5 @@ def metadataRelaxNode(state):
         "relaxLevel": current + 1
     }
 
-def routeAfterMetadata(state):
-
-    log(
-    f"Routing Decision | hasData={state['metadataFilter']['hasData']} | relaxLevel={state.get('relaxLevel',0)}",
-    "INFO",
-    "ROUTER"
-    )
-
-    result = state["metadataFilter"]
-
-    if result["hasData"]:
-        return "end"
-
-    if state.get("relaxLevel", 0) < 2:
-        return "relax"
-
-    return "end"
+def routeAfterVerify(state: GraphState) -> str:
+    return "queryRouter"

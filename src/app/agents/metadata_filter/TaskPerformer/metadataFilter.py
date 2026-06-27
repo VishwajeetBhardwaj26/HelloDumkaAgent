@@ -3,7 +3,7 @@ import os
 from app.utils import getMongoData, log
 
 
-def buildQuery(filters, relaxLevel=0):
+def buildQuery(filters):
     query = {}
 
     if filters.get("category"):
@@ -12,19 +12,18 @@ def buildQuery(filters, relaxLevel=0):
     if filters.get("subcategory"):
         query["subCategory"] = filters["subcategory"]
 
-    if relaxLevel < 2:
-        if filters.get("locality"):
+   
+    if filters.get("locality"):
             query["locality"] = filters["locality"]
 
     if filters.get("services"):
         query["services"] = {"$in": filters["services"]}
 
-    if relaxLevel < 1:
-        if filters.get("min_rating") is not None:
+   
+    if filters.get("min_rating") is not None:
             query["rating"] = {"$gte": filters["min_rating"]}
 
-    if relaxLevel < 2:
-        if filters.get("max_budget") is not None:
+    if filters.get("max_budget") is not None:
             query["budget"] = {"$lte": filters["max_budget"]}
 
     log(f"Build Query Input: {filters}", "DEBUG", "QUERY_BUILDER")
@@ -42,27 +41,68 @@ def buildQuery(filters, relaxLevel=0):
 
 
 def applyMetadataFilter(intent, relaxLevel=0):
-    filters = intent.get("filters", {})
-    query = buildQuery(filters, relaxLevel)
-    log(f"Relax Level={relaxLevel}", "INFO", "METADATA_FILTER")
-    log(f"Filters={filters}", "DEBUG", "METADATA_FILTER")
-    log(f"Generated Query={query}", "DEBUG", "METADATA_FILTER")
 
-    collection = os.getenv("MONGODB_COLLECTION", "vendor")
-    log(f"Metadata Filter querying MongoDB with: {query}")
+    query = buildQuery(intent)
+
+    filters = intent.get("filters", {})
+
+    log(
+        "\n"
+        + "=" * 80
+        + "\n📂 METADATA FILTER"
+        + "\n"
+        + "=" * 80
+        + f"\nRelax Level : {relaxLevel}"
+        + f"\nServices    : {intent.get('services')}"
+        + f"\nFilters     : {filters}"
+        + f"\nMongo Query : {query}"
+        + "\n"
+        + "=" * 80,
+        "INFO",
+        "METADATA_FILTER",
+    )
+
+    collection = os.getenv(
+        "MONGODB_COLLECTION",
+        "vendor",
+    )
+
     results = getMongoData(collection, query)
-    log(f"Results Count={len(results)}", "INFO", "METADATA_FILTER")
+
+    log(
+        f"Results Returned : {len(results)}",
+        "INFO",
+        "METADATA_FILTER",
+    )
 
     if results:
-        print("=====================\n")
+
+        first = results[0]
+
         log(
-            f"Result Found At Relax Level {relaxLevel}: {len(results)}",
+            "\n"
+            + "=" * 80
+            + "\n🏆 TOP METADATA RESULT"
+            + "\n"
+            + "=" * 80
+            + f"\nVendor      : {first['vendorName']}"
+            + f"\nCategory    : {first['category']}"
+            + f"\nSubCategory : {first['subCategory']}"
+            + f"\nCity        : {first['city']}"
+            + f"\nLocality    : {first['locality']}"
+            + "\n"
+            + "=" * 80,
             "INFO",
             "METADATA_FILTER",
         )
-        log(f"Category={results[0].get('category')}", "DEBUG", "METADATA_FILTER")
-        log(f"First Result={results[0]}", "DEBUG", "METADATA_FILTER")
-        print("====================")
+
+    else:
+
+        log(
+            "No metadata results found.",
+            "WARNING",
+            "METADATA_FILTER",
+        )
 
     return {
         "query": query,

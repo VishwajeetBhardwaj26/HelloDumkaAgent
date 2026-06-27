@@ -15,11 +15,22 @@ def _isKnown(value: str | None, known: set[str]) -> bool:
 
 def routeQuery(intent: dict) -> str:
     filters = intent.get("filters", {})
+    services = intent.get("services", [])
+
     taxonomy = _loadTaxonomy()
+
+    # If you still populate category/subcategory somewhere
     if _isKnown(filters.get("category"), taxonomy["category"]):
         return "metadata"
+
     if _isKnown(filters.get("subcategory"), taxonomy["subCategory"]):
         return "metadata"
-    if filters.get("locality") or filters.get("services"):
+
+    # New schema
+    if filters.get("locality"):
         return "metadata"
+
+    if services:
+        return "metadata"
+
     return "vague"
