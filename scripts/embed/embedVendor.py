@@ -44,6 +44,7 @@ def embedVendor(vendor: dict) -> dict:
         "category": vendor.get("category"),
         "subCategory": vendor.get("subCategory"),
         "locality": vendor.get("locality"),
+        "services": vendor.get("services", []),
         "embeddedText": embeddedText,
         "embedding": embedding,
         "model": EMBED_MODEL,

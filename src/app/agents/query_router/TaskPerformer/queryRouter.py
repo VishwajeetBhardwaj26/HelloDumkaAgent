@@ -16,6 +16,8 @@ def _isKnown(value: str | None, known: set[str]) -> bool:
 def routeQuery(intent: dict) -> str:
     filters = intent.get("filters", {})
     services = intent.get("services", [])
+    if not services and isinstance(filters, dict):
+        services = filters.get("services", [])
 
     taxonomy = _loadTaxonomy()
 
@@ -23,7 +25,7 @@ def routeQuery(intent: dict) -> str:
     if _isKnown(filters.get("category"), taxonomy["category"]):
         return "metadata"
 
-    if _isKnown(filters.get("subcategory"), taxonomy["subCategory"]):
+    if _isKnown(filters.get("subCategory"), taxonomy["subCategory"]) or _isKnown(filters.get("subcategory"), taxonomy["subCategory"]):
         return "metadata"
 
     # New schema

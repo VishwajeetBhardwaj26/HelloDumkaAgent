@@ -20,19 +20,10 @@ MAX_RETRIES = int(os.getenv("MAX_RETRIES", "2"))
 
 
 def llmUnderstandNode(state: GraphState) -> GraphState:
-
-    print("\n========== LLM UNDERSTAND ==========")
-    print("Query:", state.get("query"))
-    print("====================================\n")
-
     intent = understand_query(state["query"])
-
-    print("\n========== INTENT OUTPUT ==========")
-    print(intent)
-    print("===================================\n")
-
     return {
-        "intent": intent
+        **state,
+        "intent": intent,
     }
 
 
@@ -41,14 +32,6 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
     result = verifyQueryIntent(
         state.get("intent", {})
     )
-
-    print("\n========== VERIFY DEBUG ==========")
-    print("Intent:")
-    print(state.get("intent"))
-    print()
-    print("Validation Result:")
-    print(result)
-    print("==================================\n")
 
     if result["isValid"]:
 
@@ -59,6 +42,7 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
         )
 
         return {
+            **state,
             "isValid": True,
             "validationErrors": [],
         }
@@ -66,10 +50,11 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
     log(
         f"llmUnderstand verification failed: {result['errors']}",
         "INFO",
-        "SYSTEM",
+            "SYSTEM",
     )
 
     return {
+        **state,
         "isValid": False,
         "validationErrors": result["errors"],
         "retryCount": state.get("retryCount", 0) + 1,
@@ -78,12 +63,10 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
 
 def routeAfterVerify(state: GraphState) -> str:
 
-    print("\n==============================")
-    print("VERIFY COMPLETE")
-    print("isValid:", state.get("isValid"))
-    print("Moving to Query Router")
-    print("==============================\n")
+    log(
+        f"VERIFY COMPLETE | isValid={state.get('isValid')} | moving to queryRouter",
+        "INFO",
+        "SYSTEM",
+    )
 
-    # TEMPORARY DEBUG
-    # Always continue to queryRouter
     return "queryRouter"

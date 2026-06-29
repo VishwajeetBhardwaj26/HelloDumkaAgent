@@ -3,11 +3,13 @@ from app.state.schemas.graphState import GraphState
 from app.utils import log
 
 
-def queryRouterNode(state: GraphState) -> dict[str, str]:
+def queryRouterNode(state: GraphState) -> GraphState:
     intent = state["intent"]
 
     filters = intent.get("filters", {})
     services = intent.get("services", [])
+    if not services and isinstance(filters, dict):
+        services = filters.get("services", [])
 
     route = routeQuery(intent)
 
@@ -17,7 +19,8 @@ def queryRouterNode(state: GraphState) -> dict[str, str]:
     )
 
     return {
-     "route": route
+        **state,
+        "route": route,
     }
 
 

@@ -2,7 +2,6 @@ from app.utils import log
 
 REQUIRED_KEYS = (
     "intent",
-    "services",
     "filters",
     "sortBy",
 )
@@ -40,12 +39,19 @@ def verifyQueryIntent(intent: dict) -> dict:
         errors.append("intent cannot be empty")
 
     # services
+    filters = intent.get("filters")
     services = intent.get("services")
-    if not isinstance(services, list):
-        errors.append("services must be a list")
+    if isinstance(filters, dict) and services is None:
+        services = filters.get("services")
+
+    if services is None:
+        services = []
+    elif isinstance(services, str):
+        services = [services]
+    elif not isinstance(services, list):
+        errors.append("filters.services must be a list")
 
     # filters
-    filters = intent.get("filters")
     if not isinstance(filters, dict):
         errors.append("filters must be an object")
     else:

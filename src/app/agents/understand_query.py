@@ -1,5 +1,6 @@
 import os
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -14,13 +15,17 @@ from rich.json import JSON
 from rich.table import Table
 from rich import box
 
-from app.utils import log
-
 # ---------------------------------------------------
 # Load Environment
 # ---------------------------------------------------
 
 repo_root = Path(__file__).resolve().parents[3]
+src_root = repo_root / "src"
+
+sys.path.insert(0, str(src_root))
+
+from app.utils import log
+
 env_path = repo_root / ".env" / ".env"
 
 if not env_path.exists():
@@ -44,67 +49,87 @@ console = Console()
 # ===================================================
 
 SYSTEM_PROMPT = """
+
 You are an intelligent query understanding engine for a local business search platform.
 
-Your task is to understand the user's natural language query and convert it into a structured JSON object.
+Return ONLY valid JSON.
 
-IMPORTANT:
-- Return ONLY a valid JSON object.
-- Do NOT return
-You are an AI assistant that understands user queries for local business search.
+Required schema:
 
-Your task is to infer the vendor services the user is actually looking for.
+{
+  "intent": "vendor_search",
+  "filters": {
+    "services": [],
+    "city": null,
+    "locality": null,
+    "budget": {
+      "min": null,
+      "max": null
+    },
+    "rating": null,
+    "openNow": null
+  },
+  "sortBy": "rating"
+}
 
 Rules:
-1. Do not copy the user's words into the "services" field.
-2. Infer the actual services that businesses provide.
-3. The services field should contain searchable vendor services.
-4. Include multiple relevant services when appropriate.
-5. Think semantically, not literally.
+
+1. Always return intent = "vendor_search"
+2. Always return filters object.
+3. Always return sortBy.
+4. Infer services from the user query.
+5. Do not return explanations.
+6. Return JSON only.
 
 Examples:
 
 User: best chilling place in dumka
-services:
-[
-  "cafe",
-  "coffee",
-  "tea",
-  "fast food",
-  "restaurant",
-  "ice cream",
-  "bakery"
-]
 
-User: place for birthday party
-services:
-[
-  "party hall",
-  "banquet hall",
-  "restaurant",
-  "cafe",
-  "birthday decoration"
-]
-
-User: good place for a date
-services:
-[
-  "cafe",
-  "fine dining",
-  "restaurant",
-  "coffee",
-  "rooftop dining"
-]
+{
+  "intent": "vendor_search",
+  "filters": {
+    "services": [
+      "cafe",
+      "coffee",
+      "tea",
+      "fast food",
+      "restaurant",
+      "ice cream",
+      "bakery"
+    ],
+    "city": "dumka",
+    "locality": null,
+    "budget": {
+      "min": null,
+      "max": null
+    },
+    "rating": null,
+    "openNow": null
+  },
+  "sortBy": "rating"
+}
 
 User: best doctor for fever
-services:
-[
-  "general physician",
-  "consultation",
-  "fever treatment"
-]
 
-Always infer what the user needs, not what they literally typed.
+{
+  "intent": "vendor_search",
+  "filters": {
+    "services": [
+      "general physician",
+      "consultation",
+      "fever treatment"
+    ],
+    "city": null,
+    "locality": null,
+    "budget": {
+      "min": null,
+      "max": null
+    },
+    "rating": null,
+    "openNow": null
+  },
+  "sortBy": "rating"
+
 """
 
 # ===================================================
@@ -154,6 +179,59 @@ def understand_query(user_query: str):
 
     result = json.loads(content)
 
+    # Ensure the outer schema always exists
+    if "intent" not in result:
+        result["intent"] = "vendor_search"
+
+    if "filters" not in result or not isinstance(result["filters"], dict):
+        result["filters"] = {}
+
+    if "sortBy" not in result or not result.get("sortBy"):
+        result["sortBy"] = "rating"
+
+    # Convert old format -> new format
+    if "services" in result:
+        result.setdefault("filters", {})
+        result["filters"]["services"] = result.pop("services")
+
+    if "location" in result:
+        result.setdefault("filters", {})
+        result["filters"]["city"] = result.pop("location")
+
+    filters = result.setdefault("filters", {})
+
+    if "services" not in filters or filters["services"] is None:
+        filters["services"] = []
+    elif isinstance(filters["services"], str):
+        filters["services"] = [filters["services"]]
+
+    if "city" not in filters:
+        filters["city"] = None
+
+    if "locality" not in filters:
+        filters["locality"] = None
+
+    if "budget" not in filters or not isinstance(filters["budget"], dict):
+        filters["budget"] = {"min": None, "max": None}
+    else:
+        if "min" not in filters["budget"]:
+            filters["budget"]["min"] = None
+        if "max" not in filters["budget"]:
+            filters["budget"]["max"] = None
+
+    if "rating" not in filters:
+        filters["rating"] = None
+
+    if "openNow" not in filters:
+        filters["openNow"] = None
+
+    result["filters"] = filters
+
+    if "intent" not in result:
+        result["intent"] = "vendor_search"
+
+    if "sortBy" not in result or not result.get("sortBy"):
+        result["sortBy"] = "rating"
     log(
         f"Raw LLM Response:\n{content}",
         "INFO",
@@ -166,22 +244,10 @@ def understand_query(user_query: str):
         "QUERY_UNDERSTANDING",
     )
 
-    console.print()
-
     console.print(
         Panel.fit(
-            f"[bold green]✓ Query Understood Successfully[/bold green]\n"
-            f"Response Time : [yellow]{end-start:.2f} sec[/yellow]",
-            border_style="green",
-        )
-    )
-
-    console.print()
-
-    console.print(
-        Panel(
-            JSON.from_data(result),
-            title="[bold green]Structured JSON[/bold green]",
+            f"[bold green]✓ Query Understood[/bold green]\n"
+            f"Response Time: [yellow]{end-start:.2f}s[/yellow]",
             border_style="green",
         )
     )
@@ -203,9 +269,9 @@ def understand_query(user_query: str):
     )
 
     table.add_row(
-        "Services",
-        ", ".join(result.get("services", [])) or "None"
-    )
+    "Services",
+    ", ".join(filters.get("services", [])) or "None"
+)
 
     table.add_row(
         "City",

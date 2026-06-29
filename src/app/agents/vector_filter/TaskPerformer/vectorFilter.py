@@ -14,10 +14,13 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
     # -----------------------------
     # Build Search Text
     # -----------------------------
+    services = []
     if isinstance(intent, dict):
-        services = intent.get("services", [])
-    else:
-        services = []
+        filters = intent.get("filters", {})
+        if isinstance(filters, dict):
+            services = filters.get("services", []) or []
+        if not services:
+            services = intent.get("services", []) or []
 
     searchText = " ".join(services).strip() if services else query or ""
 
@@ -50,13 +53,10 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
             "error": error_message,
         }
 
-    print("\n========== QUERY DEBUG ==========")
-    print("Search Text:", searchText)
-    print("Query Embedding Length:", len(queryEmbedding))
-    print("=================================\n")
+    # Debug output removed for cleaner terminal experience.
 
     try:
-        collection = getMongoData(os.getenv("MONGODB_COLLECTION", "vendor"), {})
+        collection = getMongoData(EMBED_COLLECTION, {})
     except Exception as exc:
         error_message = f"Vector search data retrieval failed: {exc}"
         log(error_message, "WARNING", "VECTOR_SEARCH")
@@ -102,7 +102,7 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
                 "error": error_message,
             }
 
-    print(f"Total Documents in Collection: {total_docs}")
+    # Removed verbose collection debug output.
 
     results = []
 
@@ -118,24 +118,24 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
         embedding = doc.get("embedding", [])
 
         if not isinstance(embedding, list) or not embedding:
-            print(f"NO EMBEDDING FOUND -> {doc.get('vendorName')}")
             continue
 
         if not isinstance(queryEmbedding, list) or not queryEmbedding:
-            print("QUERY EMBEDDING IS EMPTY")
             continue
 
         if len(queryEmbedding) != len(embedding):
-            print(f"EMBEDDING LENGTH MISMATCH -> {doc.get('vendorName')}")
             continue
 
         try:
             score = cosineSimilarity(queryEmbedding, embedding)
-        except Exception as exc:
-            print(f"SIMILARITY CALCULATION FAILED -> {doc.get('vendorName')}: {exc}")
+        except Exception:
             continue
 
-        print(f"{doc.get('vendorName')} => {score:.4f}")
+        vendor_services = doc.get("services", [])
+        if vendor_services is None:
+            vendor_services = []
+        elif isinstance(vendor_services, str):
+            vendor_services = [vendor_services]
 
         results.append(
             {
@@ -145,7 +145,7 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
                 "subCategory": doc.get("subCategory"),
                 "city": doc.get("city"),
                 "locality": doc.get("locality"),
-                "services": doc.get("services"),
+                "services": vendor_services,
                 "description": doc.get("description"),
                 "tags": doc.get("tags"),
                 "sourceType": doc.get("sourceType"),
@@ -154,26 +154,12 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
             }
         )
 
-    print("\n========== DATABASE DEBUG ==========")
-    print("Total Documents:", totalDocs)
-    print("Total Results:", len(results))
-    print("====================================\n")
-
     # -----------------------------
     # Sort Results
     # -----------------------------
     results.sort(key=lambda x: x["score"], reverse=True)
 
-    print("\n========== TOP 10 RESULTS ==========")
-
-    for vendor in results[:10]:
-        print(
-            f"{vendor['vendorName']} | "
-            f"{vendor['category']} | "
-            f"{vendor['score']:.4f}"
-        )
-
-    print("====================================\n")
+    # Removed verbose result printout for cleaner terminal output.
 
     topResults = results[:5]
 
