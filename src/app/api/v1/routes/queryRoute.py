@@ -14,6 +14,9 @@ def testQuery(request: QueryRequest) -> QueryResponse:
     initial_state: GraphState = {
         "query": request.query,
         "intent": {},
+        "retryCount": 0,
+        "valid": False,
+        "verifyErrors": [],
     }
     result = agentGraph.invoke(initial_state)
     return QueryResponse(intent=result["intent"])

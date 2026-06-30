@@ -1,7 +1,32 @@
-from app.agents.understand_query import understand_query
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+from app.agents.llm_understand.TaskPerformer.llmUnderstand import getQueryIntent
+from app.agents.llm_understand.Verifier.intentVerifier import verifyQueryIntent
 from app.state.schemas.graphState import GraphState
-
+from app.utils import log
+load_dotenv(Path(__file__).resolve().parents[4] / ".env" / ".env")
+MAX_RETRIES = int(os.getenv("MAX_RETRIES", "2"))
 
 def llmUnderstandNode(state: GraphState) -> GraphState:
-    intent = understand_query(state["query"])
+    intent = getQueryIntent(state["query"], state.get("verifyErrors"))
     return {"intent": intent}
+
+
+def verifyUnderstandNode(state: GraphState) -> GraphState:
+    result = verifyQueryIntent(state.get("intent", {}))
+    if not result["isValid"]:
+        log(f"Intent verification failed: {result['errors']}", "WARN", "LLM_UNDERSTAND")
+    return {
+        "valid": result["isValid"],
+        "verifyErrors": result["errors"],
+        "retryCount": state.get("retryCount", 0) + (0 if result["isValid"] else 1),
+    }
+
+
+def routeAfterVerify(state: GraphState) -> str:
+    if state.get("valid"):
+        return "end"
+    if state.get("retryCount", 0) < MAX_RETRIES:
+        return "llmUnderstand"
+    return "end"

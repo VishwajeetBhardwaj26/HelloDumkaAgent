@@ -1,3 +1,3 @@
-from app.agents import understand_query
+from app.agents.llm_understand.TaskPerformer.llmUnderstand import getQueryIntent
 
-__all__ = ["understand_query"]
+__all__ = ["getQueryIntent"]
