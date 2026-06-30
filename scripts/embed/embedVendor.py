@@ -3,181 +3,216 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from dotenv import load_dotenv
+from openai import OpenAI
+from pymongo import MongoClient
+
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 sys.path.insert(0, str(SRC_DIR))
 
-from dotenv import load_dotenv
-from openai import OpenAI
-
-from app.database.connection import (
-    getCollection,
-    initMongo,
-)
 from app.utils.logger import log
 
-# --------------------------------------------------
-# ENV
-# --------------------------------------------------
+load_dotenv(Path(__file__).resolve().parents[2] / ".env" / ".env")
 
-load_dotenv(
-    Path(__file__).resolve().parents[2]
-    / ".env"
-    / ".env"
+EMBED_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
+VENDOR_COLLECTION = os.getenv("MONGODB_COLLECTION", "vendor")
+EMBED_COLLECTION = os.getenv(
+    "MONGODB_COLLECTION_VENDOR_EMBEDDING",
+    "vendor_embedding",
 )
 
-EMBED_MODEL = os.getenv(
-    "OPENAI_EMBEDDING_MODEL",
-    "text-embedding-3-small",
-)
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-VENDOR_COLLECTION = os.getenv(
-    "MONGODB_COLLECTION",
-    "vendor",
-)
 
-# --------------------------------------------------
-# OpenAI
-# --------------------------------------------------
+def _asList(value) -> list[str]:
+    if not value:
+        return []
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if item]
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    return [str(value).strip()]
 
-client = OpenAI(
-    api_key=os.getenv("OPENAI_API_KEY")
-)
 
-# --------------------------------------------------
-# Build Embedding Text
-# --------------------------------------------------
+def _formatItem(text: str) -> str:
+    return str(text).strip().title()
+
+
+def _section(title: str, value: str | None) -> str | None:
+    value = (value or "").strip()
+    return f"{title}:\n{value}" if value else None
+
+
+def _bulletSection(title: str, items: list[str]) -> str | None:
+    items = [item for item in items if item]
+    if not items:
+        return None
+    return f"{title}:\n" + "\n".join(f"- {item}" for item in items)
+
+
+def _getTitle(vendor: dict) -> str:
+    hospital = vendor.get("hospitalName") or {}
+    return (
+        vendor.get("vendorName")
+        or hospital.get("official")
+        or ""
+    ).strip()
+
+
+def _getBusinessType(vendor: dict) -> str:
+    profile = vendor.get("serviceProfile") or {}
+    if profile.get("facilityRole"):
+        return _formatItem(profile["facilityRole"])
+
+    category = vendor.get("category")
+    if isinstance(category, dict):
+        parts = []
+        ownership = category.get("ownership")
+        if ownership:
+            parts.append(_formatItem(ownership))
+        sub = category.get("sub")
+        if sub:
+            parts.append(_formatItem(sub))
+        main = category.get("main")
+        if main:
+            parts.append(_formatItem(main))
+        return " ".join(parts)
+
+    parts = [vendor.get("category"), vendor.get("subCategory")]
+    return " ".join(_formatItem(part) for part in parts if part)
+
+
+def _getLocation(vendor: dict) -> str:
+    location = vendor.get("location")
+    if isinstance(location, dict):
+        parts = []
+        district = location.get("district")
+        city = location.get("city")
+        state = location.get("state")
+
+        if district:
+            districtText = str(district)
+            if "district" not in districtText.lower():
+                districtText = f"{districtText} District"
+            parts.append(districtText)
+        if city:
+            parts.append(str(city))
+        if state:
+            parts.append(str(state))
+        return ", ".join(parts)
+
+    return ", ".join(
+        part for part in (vendor.get("locality"), vendor.get("city")) if part
+    )
+
+
+def _getFeatures(vendor: dict) -> list[str]:
+    features = []
+    status = vendor.get("status")
+    if status:
+        features.append(_formatItem(str(status).replace("_", " ")))
+
+    category = vendor.get("category")
+    if isinstance(category, dict):
+        ownership = category.get("ownership")
+        main = category.get("main")
+        if ownership and main:
+            features.append(f"{_formatItem(ownership)} {_formatItem(main)}")
+
+    ownership = vendor.get("ownership") or {}
+    if ownership.get("isGovernment") is False and not features:
+        features.append("Private Hospital")
+    elif ownership.get("isGovernment") is True and len(features) == 1:
+        features.append("Government Hospital")
+
+    return features
+
+
+def _getAliases(vendor: dict) -> list[str]:
+    hospital = vendor.get("hospitalName") or {}
+    return _asList(hospital.get("Aliases") or hospital.get("aliases"))
+
 
 def buildEmbeddedText(vendor: dict) -> str:
-
-    services = vendor.get(
-        "services",
-        [],
-    )
-
-    if isinstance(
-        services,
-        list,
-    ):
-
-        services = " ".join(
-            str(service).strip()
-            for service in services
-            if service
-        )
-
-    elif services is None:
-
-        services = ""
-
-    else:
-
-        services = str(services)
-
-    return services.strip()
+    sections = [
+        _section("Title", _getTitle(vendor)),
+        _section("Business Type", _getBusinessType(vendor)),
+        _section("Location", _getLocation(vendor)),
+        _bulletSection("Services", [_formatItem(item) for item in _asList(vendor.get("services"))]),
+        _bulletSection(
+            "Medical Specializations",
+            [_formatItem(item) for item in _asList(vendor.get("departments"))],
+        ),
+        _bulletSection(
+            "Facilities",
+            [_formatItem(item) for item in _asList(vendor.get("facilities"))],
+        ),
+        _bulletSection("Features", _getFeatures(vendor)),
+        _bulletSection("Aliases", _getAliases(vendor)),
+    ]
+    return "\n\n".join(section for section in sections if section).strip()
 
 
-# --------------------------------------------------
-# Create Embedding
-# --------------------------------------------------
-
-def createEmbedding(text: str):
-
-    response = client.embeddings.create(
-        model=EMBED_MODEL,
-        input=text,
-    )
-
+def createEmbedding(text: str) -> list[float]:
+    response = client.embeddings.create(model=EMBED_MODEL, input=text)
     return response.data[0].embedding
 
 
-# --------------------------------------------------
-# Embed Vendor
-# --------------------------------------------------
-
-def embedVendor(vendor: dict):
-
+def embedVendor(vendor: dict, embedCollection) -> dict | None:
     try:
-
-        embeddedText = buildEmbeddedText(
-            vendor
-        )
-
+        embeddedText = buildEmbeddedText(vendor)
         if not embeddedText:
-
             log(
-                f"Skipping {vendor.get('vendorName')} (No Services)",
+                f"Skipping {vendor.get('vendorName')} (no embeddable text)",
                 "WARNING",
             )
-
             return None
 
-        embedding = createEmbedding(
-            embeddedText
-        )
-
-        updateData = {
-            "summary": embeddedText,
-            "summaryEmbedding": embedding,
-            "embeddingModel": EMBED_MODEL,
-            "embeddingUpdatedAt": datetime.now(
-                timezone.utc
-            ).isoformat(),
+        doc = {
+            "vendorMongoId": str(vendor["_id"]),
+            "vendorName": vendor.get("vendorName"),
+            "embeddedText": embeddedText,
+            "embedding": createEmbedding(embeddedText),
+            "model": EMBED_MODEL,
+            "updatedAt": datetime.now(timezone.utc).isoformat(),
         }
 
-        getCollection(
-            VENDOR_COLLECTION
-        ).update_one(
-            {
-                "_id": vendor["_id"]
-            },
-            {
-                "$set": updateData
-            },
+        embedCollection.update_one(
+            {"vendorMongoId": doc["vendorMongoId"]},
+            {"$set": doc},
+            upsert=True,
         )
 
+        log(f"Embedded: {vendor.get('vendorName')}", "INFO")
+        return doc
+
+    except Exception as error:
         log(
-            f"✓ Embedded: {vendor.get('vendorName')}",
-            "INFO",
-        )
-
-        return updateData
-
-    except Exception as e:
-
-        log(
-            f"✗ Failed: {vendor.get('vendorName')} | {str(e)}",
+            f"Failed: {vendor.get('vendorName')} | {error}",
             "ERROR",
         )
-
         return None
 
 
-# --------------------------------------------------
-# Main
-# --------------------------------------------------
+def getMongoCollection(collectionName: str):
+    uri = os.getenv("MONGODB_URI")
+    dbName = os.getenv("MONGODB_DATABASE")
+    mongoClient = MongoClient(uri)
+    mongoClient.admin.command("ping")
+    return mongoClient[dbName][collectionName]
+
 
 if __name__ == "__main__":
+    vendorCollection = getMongoCollection(VENDOR_COLLECTION)
+    embedCollection = getMongoCollection(EMBED_COLLECTION)
+    vendors = list(vendorCollection.find({}))
 
-    initMongo()
-
-    collection = getCollection(
-        VENDOR_COLLECTION
-    )
-
-    vendors = list(
-        collection.find({})
-    )
-
-    log(
-        f"Found {len(vendors)} vendors",
-        "INFO",
-    )
+    log(f"Found {len(vendors)} vendors", "INFO")
 
     for vendor in vendors:
-
-        embedVendor(vendor)
+        embedVendor(vendor, embedCollection)
 
     log(
-        "Embedding Complete",
+        f"Embedding complete in {EMBED_COLLECTION} ({embedCollection.count_documents({})} docs)",
         "INFO",
     )

@@ -7,3 +7,4 @@ class GraphState(TypedDict):
     retryCount: int
     valid: bool
     verifyErrors: list
+    vectorFilter: dict

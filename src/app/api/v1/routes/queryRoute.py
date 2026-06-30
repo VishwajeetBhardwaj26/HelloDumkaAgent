@@ -17,6 +17,10 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         "retryCount": 0,
         "valid": False,
         "verifyErrors": [],
+        "vectorFilter": {},
     }
     result = agentGraph.invoke(initial_state)
-    return QueryResponse(intent=result["intent"])
+    return QueryResponse(
+        intent=result["intent"],
+        vectorFilter=result.get("vectorFilter", {}),
+    )

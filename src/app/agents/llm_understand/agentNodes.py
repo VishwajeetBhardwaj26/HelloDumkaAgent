@@ -26,7 +26,7 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
 
 def routeAfterVerify(state: GraphState) -> str:
     if state.get("valid"):
-        return "end"
+        return "vectorFilter"
     if state.get("retryCount", 0) < MAX_RETRIES:
         return "llmUnderstand"
     return "end"
