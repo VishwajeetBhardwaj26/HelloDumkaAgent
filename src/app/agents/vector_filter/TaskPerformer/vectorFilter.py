@@ -1,28 +1,53 @@
 import os
 
-from app.utils import cosineSimilarity, createQueryEmbedding, log
+from app.utils import (
+    cosineSimilarity,
+    createQueryEmbedding,
+    log,
+)
 from app.utils.mongoGet import getMongoData
 
-EMBED_COLLECTION = os.getenv(
-    "MONGODB_COLLECTION_VENDOR_EMBEDDING_MULTI_AGENT",
-    "vendor_embedding_multi_agent",
+VENDOR_COLLECTION = os.getenv(
+    "MONGODB_COLLECTION",
+    "vendor",
 )
 
 
-def applyVectorFilter(intent: dict, query: str) -> dict:
+def applyVectorFilter(
+    intent: dict,
+    query: str,
+) -> dict:
 
-    # -----------------------------
-    # Build Search Text
-    # -----------------------------
+    # ==================================================
+    # Extract Services
+    # ==================================================
+
     services = []
-    if isinstance(intent, dict):
-        filters = intent.get("filters", {})
-        if isinstance(filters, dict):
-            services = filters.get("services", []) or []
-        if not services:
-            services = intent.get("services", []) or []
 
-    searchText = " ".join(services).strip() if services else query or ""
+    if isinstance(intent, dict):
+
+        filters = intent.get(
+            "filters",
+            {},
+        )
+
+        if isinstance(filters, dict):
+            services = filters.get(
+                "services",
+                [],
+            )
+
+        if not services:
+            services = intent.get(
+                "services",
+                [],
+            )
+
+    searchText = (
+        " ".join(services).strip()
+        if services
+        else (query or "")
+    )
 
     log(
         "\n"
@@ -37,14 +62,30 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
         "VECTOR_SEARCH",
     )
 
-    # -----------------------------
-    # Generate Query Embedding
-    # -----------------------------
+    # ==================================================
+    # Query Embedding
+    # ==================================================
+
     try:
-        queryEmbedding = createQueryEmbedding(searchText)
+
+        queryEmbedding = (
+            createQueryEmbedding(
+                searchText
+            )
+        )
+
     except Exception as exc:
-        error_message = f"Vector search embedding failed: {exc}"
-        log(error_message, "WARNING", "VECTOR_SEARCH")
+
+        error_message = (
+            f"Vector search embedding failed: {exc}"
+        )
+
+        log(
+            error_message,
+            "WARNING",
+            "VECTOR_SEARCH",
+        )
+
         return {
             "searchText": searchText,
             "hasData": False,
@@ -53,13 +94,29 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
             "error": error_message,
         }
 
-    # Debug output removed for cleaner terminal experience.
+    # ==================================================
+    # Load Vendors
+    # ==================================================
 
     try:
-        collection = getMongoData(EMBED_COLLECTION, {})
+
+        collection = getMongoData(
+            VENDOR_COLLECTION,
+            {},
+        )
+
     except Exception as exc:
-        error_message = f"Vector search data retrieval failed: {exc}"
-        log(error_message, "WARNING", "VECTOR_SEARCH")
+
+        error_message = (
+            f"Vector search data retrieval failed: {exc}"
+        )
+
+        log(
+            error_message,
+            "WARNING",
+            "VECTOR_SEARCH",
+        )
+
         return {
             "searchText": searchText,
             "hasData": False,
@@ -69,97 +126,172 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
         }
 
     if isinstance(collection, list):
-        total_docs = len(collection)
-        iterable = collection
-    else:
-        try:
-            total_docs = collection.count_documents({})
-            iterable = collection.find(
-                {},
-                {
-                    "vendorId": 1,
-                    "vendorName": 1,
-                    "category": 1,
-                    "subCategory": 1,
-                    "city": 1,
-                    "locality": 1,
-                    "services": 1,
-                    "description": 1,
-                    "tags": 1,
-                    "sourceType": 1,
-                    "embeddedText": 1,
-                    "embedding": 1,
-                },
-            )
-        except Exception as exc:
-            error_message = f"Vector search collection access failed: {exc}"
-            log(error_message, "WARNING", "VECTOR_SEARCH")
-            return {
-                "searchText": searchText,
-                "hasData": False,
-                "count": 0,
-                "results": [],
-                "error": error_message,
-            }
 
-    # Removed verbose collection debug output.
+        iterable = collection
+
+    else:
+
+        iterable = collection.find(
+            {},
+            {
+                "vendorId": 1,
+                "vendorName": 1,
+                "category": 1,
+                "subCategory": 1,
+                "city": 1,
+                "locality": 1,
+                "services": 1,
+                "summary": 1,
+                "summaryEmbedding": 1,
+            },
+        )
 
     results = []
 
-    totalDocs = 0
+    # ==================================================
+    # Similarity Search
+    # ==================================================
 
-    # -----------------------------
-    # Calculate Similarity
-    # -----------------------------
     for doc in iterable:
 
-        totalDocs += 1
+        embedding = doc.get(
+            "summaryEmbedding",
+            [],
+        )
 
-        embedding = doc.get("embedding", [])
-
-        if not isinstance(embedding, list) or not embedding:
+        if (
+            not isinstance(
+                embedding,
+                list,
+            )
+            or not embedding
+        ):
             continue
 
-        if not isinstance(queryEmbedding, list) or not queryEmbedding:
+        if (
+            len(queryEmbedding)
+            != len(embedding)
+        ):
             continue
 
-        if len(queryEmbedding) != len(embedding):
-            continue
+        # ----------------------------------------------
+        # Category Filter
+        # ----------------------------------------------
+
+        category = doc.get(
+            "category",
+            {},
+        )
+
+        category_text = ""
+
+        if isinstance(
+            category,
+            dict,
+        ):
+            category_text = (
+                f"{category.get('main','')} "
+                f"{category.get('sub','')}"
+            ).lower()
+
+        elif category:
+            category_text = (
+                str(category)
+                .lower()
+            )
+
+        hangout_keywords = [
+            "cafe",
+            "coffee",
+            "tea",
+            "restaurant",
+            "bakery",
+            "ice cream",
+            "fast food",
+            "lounge",
+        ]
+
+        food_categories = [
+            "restaurant",
+            "food",
+            "cafe",
+            "hotel",
+            "bakery",
+        ]
+
+        if any(
+            word in searchText.lower()
+            for word in hangout_keywords
+        ):
+
+            if not any(
+                cat in category_text
+                for cat in food_categories
+            ):
+                continue
 
         try:
-            score = cosineSimilarity(queryEmbedding, embedding)
+
+            score = cosineSimilarity(
+                queryEmbedding,
+                embedding,
+            )
+
         except Exception:
             continue
 
-        vendor_services = doc.get("services", [])
-        if vendor_services is None:
-            vendor_services = []
-        elif isinstance(vendor_services, str):
-            vendor_services = [vendor_services]
+        vendor_services = (
+            doc.get(
+                "services",
+                [],
+            )
+            or []
+        )
+
+        if isinstance(
+            vendor_services,
+            str,
+        ):
+            vendor_services = [
+                vendor_services
+            ]
 
         results.append(
             {
-                "vendorId": doc.get("vendorId"),
-                "vendorName": doc.get("vendorName"),
-                "category": doc.get("category"),
-                "subCategory": doc.get("subCategory"),
-                "city": doc.get("city"),
-                "locality": doc.get("locality"),
+                "vendorId": doc.get(
+                    "vendorId"
+                ),
+                "vendorName": doc.get(
+                    "vendorName"
+                ),
+                "category": doc.get(
+                    "category"
+                ),
+                "subCategory": doc.get(
+                    "subCategory"
+                ),
+                "city": doc.get(
+                    "city"
+                ),
+                "locality": doc.get(
+                    "locality"
+                ),
                 "services": vendor_services,
-                "description": doc.get("description"),
-                "tags": doc.get("tags"),
-                "sourceType": doc.get("sourceType"),
-                "embeddedText": doc.get("embeddedText"),
+                "summary": doc.get(
+                    "summary"
+                ),
                 "score": score,
             }
         )
 
-    # -----------------------------
-    # Sort Results
-    # -----------------------------
-    results.sort(key=lambda x: x["score"], reverse=True)
+    # ==================================================
+    # Sort
+    # ==================================================
 
-    # Removed verbose result printout for cleaner terminal output.
+    results.sort(
+        key=lambda x: x["score"],
+        reverse=True,
+    )
 
     topResults = results[:5]
 
@@ -169,9 +301,10 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
         "VECTOR_SEARCH",
     )
 
-    # -----------------------------
-    # Print Top Results
-    # -----------------------------
+    # ==================================================
+    # Print Results
+    # ==================================================
+
     if topResults:
 
         log(
@@ -184,7 +317,10 @@ def applyVectorFilter(intent: dict, query: str) -> dict:
             "VECTOR_SEARCH",
         )
 
-        for i, vendor in enumerate(topResults, start=1):
+        for i, vendor in enumerate(
+            topResults,
+            start=1,
+        ):
 
             log(
                 f"""
@@ -196,12 +332,17 @@ City        : {vendor['city']}
 Locality    : {vendor['locality']}
 Score       : {vendor['score']:.4f}
 Services    : {vendor['services']}
+Summary     : {vendor['summary']}
 """,
                 "INFO",
                 "VECTOR_SEARCH",
             )
 
-        log("=" * 80, "INFO", "VECTOR_SEARCH")
+        log(
+            "=" * 80,
+            "INFO",
+            "VECTOR_SEARCH",
+        )
 
     else:
 
