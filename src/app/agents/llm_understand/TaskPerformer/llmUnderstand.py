@@ -7,41 +7,36 @@ PROMPT_FILE = Path(__file__).with_name("queryIntentPrompt.txt")
 
 
 def normalizeIntent(result: dict) -> dict:
-    if "filters" not in result or not isinstance(result["filters"], dict):
-        result["filters"] = {}
+    if "constraints" not in result or not isinstance(result["constraints"], dict):
+        oldFilters = result.pop("filters", None)
+        result["constraints"] = oldFilters if isinstance(oldFilters, dict) else {}
 
-    if "sortBy" not in result or not result.get("sortBy"):
-        result["sortBy"] = "rating"
+    concepts = result.get("retrievalConcepts")
+    if concepts is None:
+        result["retrievalConcepts"] = []
+    elif isinstance(concepts, str):
+        result["retrievalConcepts"] = [concepts]
 
-    if "services" in result:
-        result.setdefault("filters", {})
-        result["filters"]["services"] = result.pop("services")
+    constraints = result.setdefault("constraints", {})
+    constraints.setdefault("city", None)
+    constraints.setdefault("locality", None)
 
-    if "location" in result:
-        result.setdefault("filters", {})
-        result["filters"]["city"] = result.pop("location")
-
-    filters = result.setdefault("filters", {})
-
-    if "services" not in filters or filters["services"] is None:
-        filters["services"] = []
-    elif isinstance(filters["services"], str):
-        filters["services"] = [filters["services"]]
-
-    filters.setdefault("city", None)
-    filters.setdefault("locality", None)
-
-    if "budget" not in filters or not isinstance(filters["budget"], dict):
-        filters["budget"] = {"min": None, "max": None}
+    if "budget" not in constraints or not isinstance(constraints["budget"], dict):
+        constraints["budget"] = {"min": None, "max": None}
     else:
-        filters["budget"].setdefault("min", None)
-        filters["budget"].setdefault("max", None)
+        constraints["budget"].setdefault("min", None)
+        constraints["budget"].setdefault("max", None)
 
-    filters.setdefault("rating", None)
-    filters.setdefault("openNow", None)
+    constraints.setdefault("rating", None)
+    constraints.setdefault("openNow", None)
+    result["constraints"] = constraints
+    result["sortBy"] = result.get("sortBy") or "relevance"
 
-    result["filters"] = filters
-    result["sortBy"] = result.get("sortBy") or "rating"
+    if not result.get("retrievalQuery"):
+        result["retrievalQuery"] = ", ".join(
+            str(concept) for concept in result.get("retrievalConcepts", [])
+        )
+
     return result
 
 
