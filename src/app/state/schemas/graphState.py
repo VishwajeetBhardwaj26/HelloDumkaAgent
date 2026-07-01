@@ -8,3 +8,4 @@ class GraphState(TypedDict):
     valid: bool
     verifyErrors: list
     vectorFilter: dict
+    candidateFilter: dict

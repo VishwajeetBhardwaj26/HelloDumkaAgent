@@ -6,6 +6,7 @@ from app.agents.llm_understand.agentNodes import (
     verifyUnderstandNode,
 )
 from app.agents.vector_filter.agentNodes import vectorFilterNode
+from app.agents.candidate_filter.agentNodes import candidateFilterNode
 from app.state.schemas.graphState import GraphState
 
 
@@ -14,6 +15,7 @@ def buildAgentGraph():
     graph.add_node("llmUnderstand", llmUnderstandNode)
     graph.add_node("verifyUnderstand", verifyUnderstandNode)
     graph.add_node("vectorFilter", vectorFilterNode)
+    graph.add_node("candidateFilter", candidateFilterNode)
     graph.add_edge(START, "llmUnderstand")
     graph.add_edge("llmUnderstand", "verifyUnderstand")
     graph.add_conditional_edges(
@@ -25,5 +27,6 @@ def buildAgentGraph():
             "end": END,
         },
     )
-    graph.add_edge("vectorFilter", END)
+    graph.add_edge("vectorFilter", "candidateFilter")
+    graph.add_edge("candidateFilter", END)
     return graph.compile()

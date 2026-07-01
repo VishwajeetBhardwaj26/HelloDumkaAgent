@@ -18,9 +18,11 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         "valid": False,
         "verifyErrors": [],
         "vectorFilter": {},
+        "candidateFilter": {},
     }
     result = agentGraph.invoke(initial_state)
     return QueryResponse(
         intent=result["intent"],
         vectorFilter=result.get("vectorFilter", {}),
+        candidateFilter=result.get("candidateFilter", {}),
     )
