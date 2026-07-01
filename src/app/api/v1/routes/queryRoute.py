@@ -19,10 +19,12 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         "verifyErrors": [],
         "vectorFilter": {},
         "candidateFilter": {},
+        "conceptMatcher": {},
     }
     result = agentGraph.invoke(initial_state)
     return QueryResponse(
         intent=result["intent"],
         vectorFilter=result.get("vectorFilter", {}),
         candidateFilter=result.get("candidateFilter", {}),
+        conceptMatcher=result.get("conceptMatcher", {}),
     )

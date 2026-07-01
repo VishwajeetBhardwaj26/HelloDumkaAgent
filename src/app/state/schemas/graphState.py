@@ -9,3 +9,4 @@ class GraphState(TypedDict):
     verifyErrors: list
     vectorFilter: dict
     candidateFilter: dict
+    conceptMatcher: dict
