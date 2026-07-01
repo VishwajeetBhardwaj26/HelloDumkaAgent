@@ -18,7 +18,8 @@ def normalizeIntent(result: dict) -> dict:
         result["retrievalConcepts"] = [concepts]
 
     constraints = result.setdefault("constraints", {})
-    constraints.setdefault("city", None)
+    if not constraints.get("city"):
+        constraints["city"] = "Dumka"
     constraints.setdefault("locality", None)
 
     if "budget" not in constraints or not isinstance(constraints["budget"], dict):

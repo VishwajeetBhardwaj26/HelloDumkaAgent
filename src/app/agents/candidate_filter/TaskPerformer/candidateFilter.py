@@ -1,22 +1,21 @@
-import json
-
-from app.utils import log
+from app.utils import getVendorsByIds, log, processCandidates
 
 
-def filterCandidates(vectorFilter: dict, constraints: dict) -> dict:
+def processCandidateResults(vectorFilter: dict, constraints: dict) -> dict:
+    results = vectorFilter.get("results", [])
+    vendors = getVendorsByIds([item.get("vendorMongoId") for item in results])
+    candidates = processCandidates(results, vendors, constraints)
+
+    activeCount = sum(1 for candidate in candidates if not candidate["removed"])
     log(
-        json.dumps(
-            {
-                "constraints": constraints,
-                "vectorFilter": vectorFilter,
-            },
-            indent=2,
-        ),
+        f"Processed {len(candidates)} candidates ({activeCount} active)",
         "INFO",
-        "CANDIDATE_FILTER",
+        "CANDIDATE_PROCESSOR",
     )
 
     return {
         "constraints": constraints,
-        "candidates": vectorFilter.get("results", []),
+        "count": len(candidates),
+        "activeCount": activeCount,
+        "candidates": candidates,
     }
