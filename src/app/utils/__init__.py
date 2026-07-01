@@ -4,6 +4,7 @@ from app.utils.embeddingClient import createEmbedding
 from app.utils.vendorClient import getVendorsByIds
 from app.utils.candidateProcessor import processCandidates
 from app.utils.conceptMatcher import matchConcepts
+from app.utils.candidateRanker import rankCandidates
 
 __all__ = [
     "log",
@@ -12,4 +13,5 @@ __all__ = [
     "getVendorsByIds",
     "processCandidates",
     "matchConcepts",
+    "rankCandidates",
 ]

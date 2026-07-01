@@ -1,5 +1,19 @@
 from datetime import datetime
 
+from app.utils.vendorFieldAccess import (
+    CITY_PATHS,
+    GOVERNMENT_FLAG_PATHS,
+    IS_24X7_PATHS,
+    OWNERSHIP_TEXT_PATHS,
+    PRICE_KEYS,
+    PRICING_PATHS,
+    RATING_PATHS,
+    REVIEW_COUNT_PATHS,
+    STATUS_PATHS,
+    TIMINGS_PATHS,
+    getNestedValue,
+)
+
 HARD_REMOVE_DEBUG = {
     "CITY_MISMATCH": (["city"], ["City mismatch"]),
     "OWNERSHIP_MISMATCH": (["ownership"], ["Ownership mismatch"]),
@@ -9,20 +23,22 @@ HARD_REMOVE_DEBUG = {
 def _text(value) -> str:
     return str(value or "").strip().lower()
 
-def _loc(vendor: dict) -> dict:
-    return vendor.get("location") or {}
-
-def _timings(vendor: dict) -> dict:
-    return vendor.get("timings") or vendor.get("operatingHours") or {}
-
 def _vendorCity(vendor: dict) -> str:
-    return _text(_loc(vendor).get("city") or _loc(vendor).get("district"))
+    city = getNestedValue(vendor, CITY_PATHS)
+    return _text(city)
+
+def _vendorTimings(vendor: dict) -> dict:
+    timings = getNestedValue(vendor, TIMINGS_PATHS)
+    return timings if isinstance(timings, dict) else {}
 
 def _vendorPrice(vendor: dict) -> float | None:
-    pricing = vendor.get("pricingAndPayment") or {}
-    for key in ("averageCost", "pricePerPerson", "startingPrice", "minPrice"):
-        if pricing.get(key) is not None:
-            return float(pricing[key])
+    for path in PRICING_PATHS:
+        pricing = getNestedValue(vendor, [path])
+        if not isinstance(pricing, dict):
+            continue
+        for key in PRICE_KEYS:
+            if pricing.get(key) is not None:
+                return float(pricing[key])
     return None
 
 def _cityMatches(vendor: dict, city: str) -> bool:
@@ -31,9 +47,8 @@ def _cityMatches(vendor: dict, city: str) -> bool:
 
 def _ownershipMatches(vendor: dict, ownership: str) -> bool:
     target = _text(ownership)
-    category = vendor.get("category") or {}
-    categoryOwnership = _text(category.get("ownership") or category.get("Ownership"))
-    isGovernment = (vendor.get("ownership") or {}).get("isGovernment")
+    categoryOwnership = _text(getNestedValue(vendor, OWNERSHIP_TEXT_PATHS))
+    isGovernment = getNestedValue(vendor, GOVERNMENT_FLAG_PATHS)
     if "government" in target:
         return isGovernment is True or "government" in categoryOwnership
     if "private" in target:
@@ -44,17 +59,17 @@ def _isOpenToday(daysOpen) -> bool:
     return not daysOpen or datetime.now().strftime("%A") in daysOpen
 
 def _isConfirmedClosed(vendor: dict) -> bool:
-    status = _text(vendor.get("status"))
+    status = _text(getNestedValue(vendor, STATUS_PATHS))
     if status and status not in {"operational", "open"}:
         return True
-    daysOpen = _timings(vendor).get("daysOpen")
+    daysOpen = _vendorTimings(vendor).get("daysOpen")
     return bool(daysOpen) and not _isOpenToday(daysOpen)
 
 def _openNowMatches(vendor: dict) -> bool:
-    if vendor.get("is24x7"):
+    if getNestedValue(vendor, IS_24X7_PATHS) is True:
         return True
-    if _text(vendor.get("status")) in {"operational", "open"}:
-        return _isOpenToday(_timings(vendor).get("daysOpen"))
+    if _text(getNestedValue(vendor, STATUS_PATHS)) in {"operational", "open"}:
+        return _isOpenToday(_vendorTimings(vendor).get("daysOpen"))
     return False
 
 def _hardRemoveReason(vendor: dict, constraints: dict) -> str | None:
@@ -77,9 +92,9 @@ def _computeConstraintMatchScore(vendor: dict, constraints: dict) -> tuple[float
         _record(matched, failed, notes, "city", _cityMatches(vendor, constraints["city"]))
     if constraints.get("openNow") is True:
         openOk = _openNowMatches(vendor)
-        _record(matched, failed, notes, "openNow", openOk, [] if openOk or _timings(vendor) else ["No operating hours available"])
+        _record(matched, failed, notes, "openNow", openOk, [] if openOk or _vendorTimings(vendor) else ["No operating hours available"])
     if constraints.get("rating") is not None:
-        rating = vendor.get("rating")
+        rating = getNestedValue(vendor, RATING_PATHS)
         if rating is None:
             _record(matched, failed, notes, "rating", False, ["Vendor rating missing"])
         else:
@@ -105,11 +120,11 @@ def _computeConstraintMatchScore(vendor: dict, constraints: dict) -> tuple[float
     }
 
 def _vendorRatingScore(vendor: dict) -> float:
-    rating = vendor.get("rating")
+    rating = getNestedValue(vendor, RATING_PATHS)
     return 0.0 if rating is None else min(max(float(rating) / 5.0, 0.0), 1.0)
 
 def _reviewScore(vendor: dict) -> float:
-    count = float(vendor.get("reviewCount") or 0)
+    count = float(getNestedValue(vendor, REVIEW_COUNT_PATHS) or 0)
     if count <= 0:
         return 0.0
     if count >= 100:

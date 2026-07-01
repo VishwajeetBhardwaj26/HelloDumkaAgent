@@ -7,6 +7,7 @@ from app.state.schemas.graphState import GraphState
 
 router = APIRouter(tags=["query"])
 agentGraph = buildAgentGraph()
+EMPTY_RANKER = {"hasResults": False, "count": 0, "results": []}
 
 
 @router.post("/query", response_model=QueryResponse)
@@ -20,11 +21,7 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         "vectorFilter": {},
         "candidateFilter": {},
         "conceptMatcher": {},
+        "candidateRanker": {},
     }
     result = agentGraph.invoke(initial_state)
-    return QueryResponse(
-        intent=result["intent"],
-        vectorFilter=result.get("vectorFilter", {}),
-        candidateFilter=result.get("candidateFilter", {}),
-        conceptMatcher=result.get("conceptMatcher", {}),
-    )
+    return QueryResponse(**result.get("candidateRanker", EMPTY_RANKER))

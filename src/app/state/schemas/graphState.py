@@ -10,3 +10,4 @@ class GraphState(TypedDict):
     vectorFilter: dict
     candidateFilter: dict
     conceptMatcher: dict
+    candidateRanker: dict

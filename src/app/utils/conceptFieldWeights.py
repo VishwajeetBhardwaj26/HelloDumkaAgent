@@ -7,7 +7,7 @@ FIELD_WEIGHTS = {
     "category.sub": 0.8,
     "category.main": 0.6,
     "category.type": 0.6,
-    "facilities": 0.5,
+    "facilities": 0.05,
     "tags": 0.5,
     "aliases": 0.4,
     "vendorName": 0.25,
@@ -16,18 +16,36 @@ FIELD_WEIGHTS = {
 
 # weight_key, dotted paths to try, is_list
 VENDOR_FIELD_SOURCES = [
-    ("products", [("products",)], True),
-    ("services", [("services",)], True),
-    ("departments", [("departments",)], True),
-    ("specialities", [("specialities",), ("specialties",)], True),
-    ("facilities", [("facilities",)], True),
+    ("products", [("products",), ("category", "products")], True),
+    ("services", [("services",), ("category", "services")], True),
+    ("departments", [("departments",), ("category", "departments")], True),
+    (
+        "specialities",
+        [
+            ("specialities",),
+            ("specialties",),
+            ("category", "specialities"),
+            ("category", "specialties"),
+        ],
+        True,
+    ),
+    ("facilities", [("facilities",), ("category", "facilities")], True),
     ("category.main", [("category", "main")], False),
     ("category.sub", [("category", "sub")], False),
     ("category.type", [("category", "type")], False),
-    ("businessRole", [("serviceProfile", "businessRole"), ("serviceProfile", "facilityRole")], False),
-    ("tags", [("tags",)], False),
-    ("description", [("description",), ("summary",)], False),
-    ("aliases", [("hospitalName", "Aliases")], True),
+    (
+        "businessRole",
+        [
+            ("serviceProfile", "businessRole"),
+            ("serviceProfile", "facilityRole"),
+            ("category", "serviceProfile", "businessRole"),
+            ("category", "serviceProfile", "facilityRole"),
+        ],
+        False,
+    ),
+    ("tags", [("tags",), ("category", "tags")], False),
+    ("description", [("description",), ("summary",), ("category", "description")], False),
+    ("aliases", [("hospitalName", "Aliases"), ("hospitalName", "aliases")], True),
     (
         "vendorName",
         [
