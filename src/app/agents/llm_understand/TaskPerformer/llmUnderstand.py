@@ -2,8 +2,26 @@ import json
 from pathlib import Path
 
 from app.utils import callLLM, log
+from app.utils.conceptSynonyms import GENERIC_MATCH_STOPWORDS
 
 PROMPT_FILE = Path(__file__).with_name("queryIntentPrompt.txt")
+
+
+def _cleanConcepts(concepts: list[str]) -> list[str]:
+    cleaned = []
+    for concept in concepts:
+        value = str(concept or "").strip()
+        if not value:
+            continue
+        tokens = [token.lower() for token in value.replace("-", " ").split()]
+        useful = [
+            token
+            for token in tokens
+            if len(token) > 2 and token not in GENERIC_MATCH_STOPWORDS
+        ]
+        if useful:
+            cleaned.append(value)
+    return cleaned
 
 
 def normalizeIntent(result: dict) -> dict:
@@ -16,6 +34,7 @@ def normalizeIntent(result: dict) -> dict:
         result["retrievalConcepts"] = []
     elif isinstance(concepts, str):
         result["retrievalConcepts"] = [concepts]
+    result["retrievalConcepts"] = _cleanConcepts(result.get("retrievalConcepts", []))
 
     constraints = result.setdefault("constraints", {})
     if not constraints.get("city"):

@@ -1,5 +1,9 @@
 from app.utils.conceptFieldWeights import FIELD_WEIGHTS, VENDOR_FIELD_SOURCES
-from app.utils.conceptSynonyms import MATCH_TYPE_SCORE, MEDICAL_CONCEPTS
+from app.utils.conceptSynonyms import (
+    GENERIC_MATCH_STOPWORDS,
+    MATCH_TYPE_SCORE,
+    MEDICAL_CONCEPTS,
+)
 from app.utils.vendorFieldAccess import extractScalarValues, getNestedValue, normalizeMatchedValue
 
 
@@ -53,7 +57,11 @@ def textMatch(term: str, value: str) -> float:
         return 0.0
     if term in value or value in term:
         return 1.0
-    tokens = [token for token in term.split() if len(token) > 2]
+    tokens = [
+        token
+        for token in term.split()
+        if len(token) > 2 and token not in GENERIC_MATCH_STOPWORDS
+    ]
     if not tokens:
         return 0.0
     overlap = sum(1 for token in tokens if token in set(value.split())) / len(tokens)

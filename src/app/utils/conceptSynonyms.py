@@ -36,3 +36,18 @@ MATCH_TYPE_SCORE = {
     "alias": 1.0,
     "related": 0.65,
 }
+
+GENERIC_MATCH_STOPWORDS = {
+    "any",
+    "service",
+    "services",
+    "provider",
+    "providers",
+    "maintenance",
+    "repair",
+    "support",
+    "center",
+    "centre",
+    "shop",
+    "store",
+}
