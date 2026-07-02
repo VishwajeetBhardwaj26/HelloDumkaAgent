@@ -11,3 +11,4 @@ class GraphState(TypedDict):
     candidateFilter: dict
     conceptMatcher: dict
     candidateRanker: dict
+    responseGenerator: dict
