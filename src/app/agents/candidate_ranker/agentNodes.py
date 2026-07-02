@@ -1,8 +1,15 @@
-from app.agents.candidate_ranker.TaskPerformer.candidateRanker import runCandidateRanker
 from app.state.schemas.graphState import GraphState
+from app.utils import log, rankCandidates
 
 
 def candidateRankerNode(state: GraphState) -> GraphState:
+    output = rankCandidates(list((state.get("conceptMatcher") or {}).get("candidates", []))
+    )
+    log(
+        f"Ranked {output['count']} candidates",
+        "INFO",
+        "CANDIDATE_RANKER",
+    )
     return {
-        "candidateRanker": runCandidateRanker(state.get("conceptMatcher", {})),
+        "candidateRanker": output,
     }
