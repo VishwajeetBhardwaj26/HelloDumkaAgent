@@ -3,7 +3,7 @@ from datetime import datetime
 from app.utils.vendorFieldAccess import (
     CITY_PATHS,
     GOVERNMENT_FLAG_PATHS,
-    IS_24X7_PATHS,
+    LOCALITY_PATHS,
     OWNERSHIP_TEXT_PATHS,
     PRICE_KEYS,
     PRICING_PATHS,
@@ -71,6 +71,26 @@ def _openNowMatches(vendor: dict) -> bool:
     if _text(getNestedValue(vendor, STATUS_PATHS)) in {"operational", "open"}:
         return _isOpenToday(_vendorTimings(vendor).get("daysOpen"))
     return False
+
+def _localityScore(vendor: dict, locality: str) -> float:
+    target = _text(locality)
+    if not target:
+        return 0.0
+    parts = []
+    for path in LOCALITY_PATHS:
+        value = getNestedValue(vendor, [path])
+        if value:
+            parts.append(_text(value))
+    hay = " ".join(parts)
+    if not hay:
+        return 0.0
+    if target in hay or hay in target:
+        return 1.0
+    tokens = [token for token in target.split() if len(token) > 2]
+    if not tokens:
+        return 0.0
+    overlap = sum(1 for token in tokens if token in hay.split()) / len(tokens)
+    return 1.0 if overlap >= 0.6 else round(overlap, 2)
 
 def _hardRemoveReason(vendor: dict, constraints: dict) -> str | None:
     if constraints.get("city") and not _cityMatches(vendor, constraints["city"]):
@@ -152,6 +172,7 @@ def processCandidates(
             "constraintMatchScore": 0.0,
             "conceptScore": 0.0,
             "ratingScore": 0.0,
+            "localityScore": 0.0,
             "distanceScore": 0.0,
             "reviewScore": 0.0,
             "removed": False,
@@ -176,6 +197,7 @@ def processCandidates(
             constraintMatchScore=matchScore,
             ratingScore=_vendorRatingScore(vendor),
             reviewScore=_reviewScore(vendor),
+            localityScore=_localityScore(vendor, constraints.get("locality")),
             debug=debug,
         )
         enriched.append(candidate)

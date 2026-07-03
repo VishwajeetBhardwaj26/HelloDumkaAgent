@@ -150,13 +150,15 @@ Between ₹500 and ₹1000
 
 rating
 
-Examples
+Must be a JSON number or null.
+Never use strings.
+Never use "+" or any suffix (wrong: "4.5+", wrong: "4.5").
 
-Above 4 stars
-
-4.5+
-
-Otherwise null.
+Examples:
+- Above 4 stars → 4
+- 4.5 or higher → 4.5
+- only 5 rating → 5
+- not mentioned → null
 
 openNow
 

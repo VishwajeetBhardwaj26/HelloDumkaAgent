@@ -23,6 +23,13 @@ RATING_PATHS = [("rating",), ("category", "rating")]
 REVIEW_COUNT_PATHS = [("reviewCount",), ("category", "reviewCount")]
 STATUS_PATHS = [("status",), ("category", "status")]
 IS_24X7_PATHS = [("is24x7",), ("category", "is24x7")]
+LOCALITY_PATHS = [
+    ("location", "locality"),
+    ("category", "location", "locality"),
+    ("location", "landmark"),
+    ("location", "address"),
+    ("location", "address2"),
+]
 
 
 def _valid(value) -> bool:

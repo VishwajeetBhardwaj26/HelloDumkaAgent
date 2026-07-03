@@ -4,7 +4,7 @@ RANK_WEIGHTS = {
     "constraintMatchScore": 0.10,
     "ratingScore": 0.07,
     "reviewScore": 0.05,
-    "distanceScore": 0.03,
+    "localityScore": 0.03,
 }
 MINIMUM_FINAL_SCORE = 0.45
 HIGH_CONFIDENCE = 0.80
@@ -17,7 +17,7 @@ SIGNAL_LABELS = {
     "constraintMatchScore": "Strong constraint match",
     "ratingScore": "High vendor rating",
     "reviewScore": "Strong review volume",
-    "distanceScore": "Close proximity",
+    "localityScore": "Matching locality",
 }
 
 TOP_SIGNAL_COUNT = 3
