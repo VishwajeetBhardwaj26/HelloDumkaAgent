@@ -3,6 +3,7 @@ from datetime import datetime
 from app.utils.vendorFieldAccess import (
     CITY_PATHS,
     GOVERNMENT_FLAG_PATHS,
+    IS_24X7_PATHS,
     LOCALITY_PATHS,
     OWNERSHIP_TEXT_PATHS,
     PRICE_KEYS,
