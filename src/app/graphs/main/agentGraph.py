@@ -9,7 +9,10 @@ from app.agents.vector_filter.agentNodes import vectorFilterNode
 from app.agents.candidate_filter.agentNodes import candidateFilterNode
 from app.agents.concept_matcher.agentNodes import conceptMatcherNode
 from app.agents.candidate_ranker.agentNodes import candidateRankerNode
-from app.agents.response_generator.agentNodes import responseGeneratorNode
+from app.agents.response_generator.agentNodes import (
+    nonVendorResponseNode,
+    responseGeneratorNode,
+)
 from app.state.schemas.graphState import GraphState
 
 
@@ -22,6 +25,7 @@ def buildAgentGraph():
     graph.add_node("conceptMatcher", conceptMatcherNode)
     graph.add_node("candidateRanker", candidateRankerNode)
     graph.add_node("responseGenerator", responseGeneratorNode)
+    graph.add_node("nonVendorResponse", nonVendorResponseNode)
     graph.add_edge(START, "llmUnderstand")
     graph.add_edge("llmUnderstand", "verifyUnderstand")
     graph.add_conditional_edges(
@@ -30,6 +34,7 @@ def buildAgentGraph():
         {
             "llmUnderstand": "llmUnderstand",
             "vectorFilter": "vectorFilter",
+            "nonVendorResponse": "nonVendorResponse",
             "end": END,
         },
     )
@@ -38,4 +43,5 @@ def buildAgentGraph():
     graph.add_edge("conceptMatcher", "candidateRanker")
     graph.add_edge("candidateRanker", "responseGenerator")
     graph.add_edge("responseGenerator", END)
+    graph.add_edge("nonVendorResponse", END)
     return graph.compile()

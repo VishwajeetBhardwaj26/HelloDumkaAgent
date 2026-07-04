@@ -13,17 +13,21 @@ def verifyQueryIntent(intent: dict) -> dict:
 
     if not isinstance(intent, dict) or not intent:
         errors.append("empty intent response")
-    else:
-        if not intent.get("intent"):
-            errors.append("missing intent")
-        if not intent.get("retrievalQuery"):
-            errors.append("missing retrievalQuery")
-        concepts = intent.get("retrievalConcepts")
-        if not concepts:
-            errors.append("missing or empty retrievalConcepts")
+        return {"isValid": False, "errors": errors}
 
-        constraints = intent.get("constraints")
-        if isinstance(constraints, dict) and not _isValidRating(constraints.get("rating")):
-            errors.append("rating must be a number or null, not a string or value like 4.5+")
+    intent_type = intent.get("intent")
+    if intent_type == "non_vendor":
+        return {"isValid": True, "errors": []}
+
+    if intent_type != "vendor_search":
+        errors.append("intent must be vendor_search or non_vendor")
+    if not intent.get("retrievalQuery"):
+        errors.append("missing retrievalQuery")
+    if not intent.get("retrievalConcepts"):
+        errors.append("missing or empty retrievalConcepts")
+
+    constraints = intent.get("constraints")
+    if isinstance(constraints, dict) and not _isValidRating(constraints.get("rating")):
+        errors.append("rating must be a number or null, not a string or value like 4.5+")
 
     return {"isValid": not errors, "errors": errors}

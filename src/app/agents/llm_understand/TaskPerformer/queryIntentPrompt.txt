@@ -35,17 +35,17 @@ OUTPUT SCHEMA
 RULES
 =========================================================
 
-1. Always return:
+1. Set intent to one of:
+- "vendor_search" — user wants to find a local business or service
+- "non_vendor" — general chat, trivia, weather, jokes, personal questions, or anything not about finding a business in Dumka
 
-"intent": "vendor_search"
+2. For "non_vendor":
+- Set retrievalQuery to ""
+- Set retrievalConcepts to []
+- Set all constraints to null defaults
+- Do not invent vendor search terms
 
-2. Always generate a retrievalQuery.
-
-3. retrievalQuery will be embedded and used for semantic vector search.
-
-4. retrievalQuery should be a short factual natural-language search phrase.
-
-5. retrievalQuery MUST describe:
+3. For "vendor_search" only:
 
 - what the user is searching for
 - relevant business types

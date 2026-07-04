@@ -25,8 +25,13 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
 
 
 def routeAfterVerify(state: GraphState) -> str:
+    intent_type = (state.get("intent") or {}).get("intent")
     if state.get("valid"):
-        return "vectorFilter"
+        if intent_type == "vendor_search":
+            return "vectorFilter"
+        if intent_type == "non_vendor":
+            return "nonVendorResponse"
+        return "end"
     if state.get("retryCount", 0) < MAX_RETRIES:
         return "llmUnderstand"
     return "end"
