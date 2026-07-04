@@ -1,7 +1,6 @@
-import os
-
 from bson import ObjectId
-from pymongo import MongoClient
+
+from app.utils.mongoClient import getCollection
 
 
 def getVendorsByIds(vendorMongoIds: list[str]) -> dict[str, dict]:
@@ -17,10 +16,7 @@ def getVendorsByIds(vendorMongoIds: list[str]) -> dict[str, dict]:
     if not objectIds:
         return {}
 
-    client = MongoClient(os.getenv("MONGODB_URI"))
-    collection = client[os.getenv("MONGODB_DATABASE")][
-        os.getenv("MONGODB_COLLECTION", "vendor")
-    ]
+    collection = getCollection()
 
     vendors = {}
     for doc in collection.find({"_id": {"$in": objectIds}}):

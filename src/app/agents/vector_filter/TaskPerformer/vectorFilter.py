@@ -1,6 +1,7 @@
 import os
-from pymongo import MongoClient
+
 from app.utils import createEmbedding, log
+from app.utils.mongoClient import getCollection
 EMBED_COLLECTION = os.getenv(
     "MONGODB_COLLECTION_VENDOR_EMBEDDING",
     "vendor_embedding",
@@ -12,8 +13,7 @@ VECTOR_INDEX = os.getenv(
 TOP_K = 10
 
 def _getEmbedCollection():
-    client = MongoClient(os.getenv("MONGODB_URI"))
-    return client[os.getenv("MONGODB_DATABASE")][EMBED_COLLECTION]
+    return getCollection(EMBED_COLLECTION)
 
 def searchVendors(queryEmbedding: list[float], limit: int = TOP_K) -> list[dict]:
     pipeline = [
