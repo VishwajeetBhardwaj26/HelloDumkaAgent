@@ -1,3 +1,8 @@
+import re
+
+from app.utils.businessSignalTokens import BUSINESS_SIGNAL_TOKENS
+
+
 def _isValidRating(rating) -> bool:
     if rating is None:
         return True
@@ -8,7 +13,12 @@ def _isValidRating(rating) -> bool:
     return 0 <= float(rating) <= 5
 
 
-def verifyQueryIntent(intent: dict) -> dict:
+def _queryHasBusinessSignal(query: str) -> bool:
+    tokens = set(re.findall(r"[a-z0-9]+", (query or "").lower()))
+    return bool(tokens & BUSINESS_SIGNAL_TOKENS)
+
+
+def verifyQueryIntent(intent: dict, query: str = "") -> dict:
     errors = []
 
     if not isinstance(intent, dict) or not intent:
@@ -17,6 +27,11 @@ def verifyQueryIntent(intent: dict) -> dict:
 
     intent_type = intent.get("intent")
     if intent_type == "non_vendor":
+        if _queryHasBusinessSignal(query):
+            errors.append(
+                "non_vendor rejected: query mentions a local business; use vendor_search"
+            )
+            return {"isValid": False, "errors": errors}
         return {"isValid": True, "errors": []}
 
     if intent_type != "vendor_search":
