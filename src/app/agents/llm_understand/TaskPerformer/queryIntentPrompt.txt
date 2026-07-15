@@ -351,3 +351,37 @@ Output
   },
   "sortBy": "rating"
 }
+User: tell me about hotels
+
+Output:
+{
+  "intent": "vendor_search",
+  "services": ["hotel"],
+  "filters": {}
+}
+
+User: tell me about cafes
+
+Output:
+{
+  "intent": "vendor_search",
+  "services": ["cafe"],
+  "filters": {}
+}
+
+User: best restaurants
+
+Output:
+{
+  "intent": "vendor_search",
+  "services": ["restaurant"],
+  "filters": {}
+}
+user: should i know  about hotels 
+Output:
+{
+  "intent": "vendor_search",
+  "services": ["hotel"],
+  "filters": {}
+}
+

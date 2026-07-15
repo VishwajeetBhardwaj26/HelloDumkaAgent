@@ -8,9 +8,37 @@ from app.utils import log
 load_dotenv(Path(__file__).resolve().parents[4] / ".env" / ".env")
 MAX_RETRIES = int(os.getenv("MAX_RETRIES", "2"))
 
+from app.memory.context_builder import merge_context
+
 def llmUnderstandNode(state: GraphState) -> GraphState:
-    intent = getQueryIntent(state["query"], state.get("verifyErrors"))
-    return {"intent": intent}
+
+    memory = state.get("memory", {})
+
+    prompt = f"""
+Previous Context:
+{memory}
+
+Current Query:
+{state['query']}
+
+Understand the current query.
+"""
+
+    intent = getQueryIntent(
+    state["query"],
+    state.get("memory", []),
+    state.get("verifyErrors"),
+)
+
+    intent = merge_context(
+        current_intent=intent,
+        previous_memory=memory
+    )
+    
+    return {
+        "intent": intent
+    }
+
 
 
 def verifyUnderstandNode(state: GraphState) -> GraphState:
