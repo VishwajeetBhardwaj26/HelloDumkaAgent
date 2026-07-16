@@ -6,7 +6,7 @@ FOLLOWUP_COUNT_PATTERN = re.compile(
 FOLLOWUP_KEYWORDS = re.compile(r"\b(previous|prior|earlier|again|last|previous results|prior results)\b")
 FOLLOWUP_ORDINALS = re.compile(r"\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\b")
 FOLLOWUP_ME_PATTERN = re.compile(r"\b(?:give|show|return|list)\s+me\b")
-FOLLOWUP_REFERENCE_PATTERN = re.compile(r"\b(?:tell me about|describe|details about|more about|what about|explain|that you gave me|that you showed me|that one|those|the previous|the last|the one|the ones)\b")
+FOLLOWUP_REFERENCE_PATTERN = re.compile(r"\b(?:tell me more about|describe more|details more about|more about|what more about|explain more|that you gave me|that you showed me|that one|those|the previous|the last|the one|the ones)\b")
 FOLLOWUP_SPECIFIC_ITEM_PATTERN = re.compile(r"\b(?:the|this|that|those)\s+(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|last|one|ones)\b")
 FOLLOWUP_ORDINAL_TO_NUMBER = {
     "first": 1,
