@@ -143,4 +143,3 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         introduction=response.get("introduction", ""),
         closing=response.get("closing", ""),
     )
-

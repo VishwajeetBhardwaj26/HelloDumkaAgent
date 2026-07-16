@@ -5,6 +5,7 @@ from app.agents.llm_understand.TaskPerformer.llmUnderstand import getQueryIntent
 from app.agents.llm_understand.Verifier.intentVerifier import verifyQueryIntent
 from app.state.schemas.graphState import GraphState
 from app.utils import log
+from app.utils.businessSignalTokens import queryHasBusinessSignal
 load_dotenv(Path(__file__).resolve().parents[4] / ".env" / ".env")
 MAX_RETRIES = int(os.getenv("MAX_RETRIES", "2"))
 
@@ -70,23 +71,4 @@ def routeAfterVerify(state: GraphState) -> str:
 
 
 def _looks_like_business_query(query: str) -> bool:
-    normalized = (query or "").lower()
-    business_terms = [
-        "hotel",
-        "hotels",
-        "restaurant",
-        "restaurants",
-        "hospital",
-        "hospitals",
-        "shop",
-        "shops",
-        "service",
-        "services",
-        "plumber",
-        "electrician",
-        "doctor",
-        "clinic",
-        "cafe",
-        "cafes",
-    ]
-    return any(term in normalized for term in business_terms)
+    return queryHasBusinessSignal(query)
