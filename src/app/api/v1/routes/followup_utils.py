@@ -1,13 +1,19 @@
 import re
 
+from app.memory.entity_utils import infer_entity_type
+
 FOLLOWUP_COUNT_PATTERN = re.compile(
     r"\b(?:give|show|return|list|top)\s+(?:me\s+)?(?:top\s+)?(\d+)\b"
 )
 FOLLOWUP_KEYWORDS = re.compile(r"\b(previous|prior|earlier|again|last|previous results|prior results)\b")
 FOLLOWUP_ORDINALS = re.compile(r"\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\b")
 FOLLOWUP_ME_PATTERN = re.compile(r"\b(?:give|show|return|list)\s+me\b")
-FOLLOWUP_REFERENCE_PATTERN = re.compile(r"\b(?:tell me more about|describe more|details more about|more about|what more about|explain more|that you gave me|that you showed me|that one|those|the previous|the last|the one|the ones)\b")
-FOLLOWUP_SPECIFIC_ITEM_PATTERN = re.compile(r"\b(?:the|this|that|those)\s+(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|last|one|ones)\b")
+FOLLOWUP_REFERENCE_PATTERN = re.compile(
+    r"\b(?:tell me more about|describe more|details more about|more about|what more about|explain more|that you gave me|that you showed me|that one|those|the previous|the last|the one|the ones)\b"
+)
+FOLLOWUP_SPECIFIC_ITEM_PATTERN = re.compile(
+    r"\b(?:the|this|that|those)\s+(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|last|one|ones)\b"
+)
 FOLLOWUP_ORDINAL_TO_NUMBER = {
     "first": 1,
     "1st": 1,
@@ -19,16 +25,6 @@ FOLLOWUP_ORDINAL_TO_NUMBER = {
     "4th": 4,
     "fifth": 5,
     "5th": 5,
-}
-ENTITY_KEYWORDS = {
-    "hotel": "hotel",
-    "hotels": "hotel",
-    "hospital": "hospital",
-    "hospitals": "hospital",
-    "restaurant": "restaurant",
-    "restaurants": "restaurant",
-    "cafe": "restaurant",
-    "cafes": "restaurant",
 }
 
 
@@ -81,7 +77,7 @@ def _find_previous_results_by_name(query: str, context: dict | None) -> list[dic
             return matches
 
     return []
-  
+
 
 def is_followup_query(query: str) -> bool:
     normalized_query = (query or "").strip().lower()
@@ -101,18 +97,6 @@ def is_followup_query(query: str) -> bool:
         return True
 
     return False
-
-
-def infer_entity_type(query: str) -> str | None:
-    normalized_query = (query or "").strip().lower()
-    if not normalized_query:
-        return None
-
-    for keyword, entity in ENTITY_KEYWORDS.items():
-        if re.search(rf"\b{re.escape(keyword)}\b", normalized_query):
-            return entity
-
-    return None
 
 
 def extract_top_result_count(query: str) -> int:
@@ -172,7 +156,10 @@ def resolve_previous_results(query: str, context: dict | None) -> list[dict]:
 def _select_followup_results(query: str, results: list[dict]) -> list[dict]:
     normalized_query = (query or "").strip().lower()
 
-    if FOLLOWUP_SPECIFIC_ITEM_PATTERN.search(normalized_query) or FOLLOWUP_REFERENCE_PATTERN.search(normalized_query):
+    if (
+        FOLLOWUP_SPECIFIC_ITEM_PATTERN.search(normalized_query)
+        or FOLLOWUP_REFERENCE_PATTERN.search(normalized_query)
+    ):
         index = None
         ordinal_match = FOLLOWUP_ORDINALS.search(normalized_query)
         if ordinal_match:

@@ -1,18 +1,20 @@
 import json
+import os
 import sqlite3
-import re
 from pathlib import Path
 
 from app.utils.logger import log
 
-DB_PATH = Path("data/chat_memory.db")
+DB_PATH = Path(os.getenv("MEMORY_DB_PATH", "data/chat_memory.db"))
 
 
 def getConnection():
+    DB_PATH.parent.mkdir(exist_ok=True)
     return sqlite3.connect(DB_PATH, timeout=30)
 
 
 def initSessionContext():
+    conn: sqlite3.Connection | None = None
     try:
         conn = getConnection()
         conn.execute(
@@ -28,38 +30,19 @@ def initSessionContext():
     except Exception as exc:
         log(f"Init failed: {exc}", level="ERROR", component="SessionContext")
     finally:
-        if "conn" in locals():
+        if conn is not None:
             conn.close()
 
 
-def infer_entity_type(query: str) -> str | None:
-    normalized_query = (query or "").strip().lower()
-    if not normalized_query:
-        return None
-
-    entity_keywords = {
-        "hotel": "hotel",
-        "hotels": "hotel",
-        "hospital": "hospital",
-        "hospitals": "hospital",
-        "restaurant": "restaurant",
-        "restaurants": "restaurant",
-        "cafe": "restaurant",
-        "cafes": "restaurant",
-    }
-
-    for keyword, entity in entity_keywords.items():
-        if re.search(rf"\b{re.escape(keyword)}\b", normalized_query):
-            return entity
-
-    return None
+from app.memory.entity_utils import infer_entity_type
 
 
 def saveSearchContext(sessionId: str, context: dict):
+    conn: sqlite3.Connection | None = None
     try:
         conn = getConnection()
         previous_context = getSearchContext(sessionId)
-        
+
         history = []
         if isinstance(previous_context, dict) and isinstance(previous_context.get("history"), list):
             history = previous_context.get("history") or []
@@ -120,11 +103,12 @@ def saveSearchContext(sessionId: str, context: dict):
     except Exception as exc:
         log(f"Save failed: {exc}", level="ERROR", component="SessionContext")
     finally:
-        if "conn" in locals():
+        if conn is not None:
             conn.close()
 
 
 def getSearchContext(sessionId: str):
+    conn: sqlite3.Connection | None = None
     try:
         conn = getConnection()
         row = conn.execute(
@@ -136,7 +120,7 @@ def getSearchContext(sessionId: str):
         log(f"Load failed: {exc}", level="ERROR", component="SessionContext")
         return {}
     finally:
-        if "conn" in locals():
+        if conn is not None:
             conn.close()
 
 

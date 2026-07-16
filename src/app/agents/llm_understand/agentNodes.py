@@ -54,12 +54,39 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
 
 def routeAfterVerify(state: GraphState) -> str:
     intent_type = (state.get("intent") or {}).get("intent")
+    query = (state.get("query") or "").strip()
+
     if state.get("valid"):
         if intent_type == "vendor_search":
             return "vectorFilter"
-        if intent_type == "non_vendor":
+        if intent_type == "non_vendor" and not _looks_like_business_query(query):
             return "nonVendorResponse"
+        if intent_type == "non_vendor":
+            return "followup"
         return "end"
     if state.get("retryCount", 0) < MAX_RETRIES:
         return "llmUnderstand"
     return "end"
+
+
+def _looks_like_business_query(query: str) -> bool:
+    normalized = (query or "").lower()
+    business_terms = [
+        "hotel",
+        "hotels",
+        "restaurant",
+        "restaurants",
+        "hospital",
+        "hospitals",
+        "shop",
+        "shops",
+        "service",
+        "services",
+        "plumber",
+        "electrician",
+        "doctor",
+        "clinic",
+        "cafe",
+        "cafes",
+    ]
+    return any(term in normalized for term in business_terms)

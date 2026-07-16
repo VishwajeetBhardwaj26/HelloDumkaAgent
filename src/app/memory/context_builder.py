@@ -1,15 +1,6 @@
 import copy
-import re
 
-
-def _infer_entity_from_query(query: str) -> str | None:
-    if not query:
-        return None
-    normalized = query.lower().strip()
-    for token in ["hotel", "hospital", "restaurant", "cafe", "carpenter", "furniture", "doctor", "clinic"]:
-        if re.search(rf"\b{re.escape(token)}\b", normalized):
-            return token
-    return None
+from app.memory.entity_utils import infer_entity_type
 
 
 def merge_context(current_intent: dict, previous_memory: dict | None = None) -> dict:
@@ -36,7 +27,7 @@ def merge_context(current_intent: dict, previous_memory: dict | None = None) -> 
         memory_state.setdefault("history", previous_memory)
 
     current_query = (current_intent or {}).get("query") or (current_intent or {}).get("retrievalQuery") or ""
-    current_entity = _infer_entity_from_query(current_query)
+    current_entity = infer_entity_type(current_query)
     if current_entity:
         memory_state["current_entity"] = current_entity
 

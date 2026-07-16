@@ -1,18 +1,21 @@
 
+import os
 import sqlite3
 from pathlib import Path
 
 from app.utils.logger import log
 
-DB_PATH = Path("data/chat_memory.db")
+DB_PATH = Path(os.getenv("MEMORY_DB_PATH", "data/chat_memory.db"))
 MAX_MESSAGES_PER_SESSION = 12
 
 
 def getConnection():
+    DB_PATH.parent.mkdir(exist_ok=True)
     return sqlite3.connect(DB_PATH, timeout=30)
 
 
 def initMemory():
+    conn: sqlite3.Connection | None = None
     try:
         DB_PATH.parent.mkdir(exist_ok=True)
         conn = getConnection()
@@ -38,11 +41,12 @@ def initMemory():
     except Exception as exc:
         log(f"Memory initialization failed: {exc}", level="ERROR", component="Memory")
     finally:
-        if "conn" in locals():
+        if conn is not None:
             conn.close()
 
 
 def saveMessage(sessionId: str, role: str, message: str):
+    conn: sqlite3.Connection | None = None
     try:
         conn = getConnection()
         conn.execute(
@@ -76,11 +80,12 @@ def saveMessage(sessionId: str, role: str, message: str):
     except Exception as exc:
         log(f"Memory save failed: {exc}", level="ERROR", component="Memory")
     finally:
-        if "conn" in locals():
+        if conn is not None:
             conn.close()
 
 
 def getRecentMessages(sessionId: str, limit: int = MAX_MESSAGES_PER_SESSION):
+    conn: sqlite3.Connection | None = None
     try:
         log(f"Loading memory for session={sessionId}", level="INFO", component="Memory")
         conn = getConnection()
@@ -105,6 +110,6 @@ def getRecentMessages(sessionId: str, limit: int = MAX_MESSAGES_PER_SESSION):
         log(f"Memory load failed: {exc}", level="ERROR", component="Memory")
         return []
     finally:
-        if "conn" in locals():
+        if conn is not None:
             conn.close()
 

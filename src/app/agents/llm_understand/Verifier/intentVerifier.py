@@ -16,7 +16,30 @@ def verifyQueryIntent(intent: dict) -> dict:
         return {"isValid": False, "errors": errors}
 
     intent_type = intent.get("intent")
+    query = str(intent.get("retrievalQuery") or "").strip().lower()
+    business_terms = [
+        "hotel",
+        "hotels",
+        "restaurant",
+        "restaurants",
+        "hospital",
+        "hospitals",
+        "shop",
+        "shops",
+        "service",
+        "services",
+        "plumber",
+        "electrician",
+        "doctor",
+        "clinic",
+        "cafe",
+        "cafes",
+    ]
+
     if intent_type == "non_vendor":
+        if any(term in query for term in business_terms):
+            errors.append("business query detected; non_vendor is invalid")
+            return {"isValid": False, "errors": errors}
         return {"isValid": True, "errors": []}
 
     if intent_type != "vendor_search":

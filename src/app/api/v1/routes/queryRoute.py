@@ -1,10 +1,9 @@
 from fastapi import APIRouter
-from httpx import request
 
 from app.graphs.main import buildAgentGraph
 from app.schemas.requests.queryRequest import QueryRequest
 from app.schemas.responses.queryResponse import QueryResponse
-from app.memory.last_result import saveSearchContext , getSearchContext
+from app.memory.last_result import getSearchContext, saveSearchContext
 from app.state.schemas.graphState import GraphState
 from app.memory.sqlite_memory import (
     saveMessage,
@@ -41,9 +40,6 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         limit=12,
     )
 
-    print("\n===== MEMORY FROM DB =====")
-    print(memory)
-    print("==========================\n")
     context = getSearchContext(request.sessionId)
     query = request.query.lower()
 
@@ -57,11 +53,6 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         if followup_results:
             vendor_names = ", ".join(
                 item.get("vendorName", "Unknown") for item in followup_results
-            )
-
-            print(
-                "FOLLOWUP RESOLVED - Returning previous results:",
-                vendor_names,
             )
 
             log(
@@ -123,16 +114,6 @@ def testQuery(request: QueryRequest) -> QueryResponse:
             introduction=response.get("introduction", ""),
             closing=response.get("closing", ""),
         )
-
-    print("\n===== RANKER =====")
-    print(ranker)
-
-    print("\n===== RESPONSE =====")
-    print(response)
-
-    print("\n===== GRAPH RESULT =====")
-    print(result)
-    print("========================\n")
 
     assistantMessage = (
         response.get("introduction", "")
