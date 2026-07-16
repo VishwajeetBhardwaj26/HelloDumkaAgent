@@ -36,8 +36,11 @@ RULES
 =========================================================
 
 1. Set intent to one of:
-- "vendor_search" — user wants to find a local business or service
-- "non_vendor" — general chat, trivia, weather, jokes, personal questions, or anything not about finding a business in Dumka
+- "vendor_search" — user asks about a local business, service, place to go, hotel, food, doctor, shop, or similar — even if phrased conversationally, personally, or as advice ("should I…", "tell me about…", "do I need…")
+- "non_vendor" — ONLY when there is no local business retrieval need (weather, jokes, pure personal chat unrelated to vendors)
+
+Conversational or personal wording alone is NOT enough for "non_vendor".
+If the topic involves businesses or services, use "vendor_search".
 
 2. For "non_vendor":
 - Set retrievalQuery to ""
@@ -351,37 +354,31 @@ Output
   },
   "sortBy": "rating"
 }
-User: tell me about hotels
 
-Output:
+----------------------------------------------------
+
+User:
+Should I know about the hotels
+
+Output
+
 {
   "intent": "vendor_search",
-  "services": ["hotel"],
-  "filters": {}
+  "retrievalQuery": "Hotels, lodges and stay options",
+  "retrievalConcepts": [
+    "hotel",
+    "lodge",
+    "stay"
+  ],
+  "constraints": {
+    "city": null,
+    "locality": null,
+    "budget": {
+      "min": null,
+      "max": null
+    },
+    "rating": null,
+    "openNow": null
+  },
+  "sortBy": "relevance"
 }
-
-User: tell me about cafes
-
-Output:
-{
-  "intent": "vendor_search",
-  "services": ["cafe"],
-  "filters": {}
-}
-
-User: best restaurants
-
-Output:
-{
-  "intent": "vendor_search",
-  "services": ["restaurant"],
-  "filters": {}
-}
-user: should i know  about hotels 
-Output:
-{
-  "intent": "vendor_search",
-  "services": ["hotel"],
-  "filters": {}
-}
-

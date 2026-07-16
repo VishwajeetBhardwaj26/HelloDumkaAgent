@@ -11,7 +11,7 @@ def _isValidRating(rating) -> bool:
     return 0 <= float(rating) <= 5
 
 
-def verifyQueryIntent(intent: dict) -> dict:
+def verifyQueryIntent(intent: dict, query: str = "") -> dict:
     errors = []
 
     if not isinstance(intent, dict) or not intent:
@@ -19,11 +19,11 @@ def verifyQueryIntent(intent: dict) -> dict:
         return {"isValid": False, "errors": errors}
 
     intent_type = intent.get("intent")
-    query = str(intent.get("retrievalQuery") or "").strip()
-
     if intent_type == "non_vendor":
         if queryHasBusinessSignal(query):
-            errors.append("business query detected; non_vendor is invalid")
+            errors.append(
+                "non_vendor rejected: query mentions a local business; use vendor_search"
+            )
             return {"isValid": False, "errors": errors}
         return {"isValid": True, "errors": []}
 

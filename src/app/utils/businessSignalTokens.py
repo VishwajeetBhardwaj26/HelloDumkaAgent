@@ -38,6 +38,8 @@ BUSINESS_SIGNAL_TOKENS = {
     "service",
     "services",
 }
+
+
 def queryHasBusinessSignal(query: str) -> bool:
     tokens = set(re.findall(r"[a-z0-9]+", (query or "").lower()))
     return bool(tokens & BUSINESS_SIGNAL_TOKENS)

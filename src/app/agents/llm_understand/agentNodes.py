@@ -43,7 +43,7 @@ Understand the current query.
 
 
 def verifyUnderstandNode(state: GraphState) -> GraphState:
-    result = verifyQueryIntent(state.get("intent", {}))
+    result = verifyQueryIntent(state.get("intent", {}), state.get("query", ""))
     if not result["isValid"]:
         log(f"Intent verification failed: {result['errors']}", "WARN", "LLM_UNDERSTAND")
     return {
