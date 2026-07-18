@@ -10,6 +10,7 @@ load_dotenv(Path(__file__).resolve().parents[4] / ".env" / ".env")
 MAX_RETRIES = int(os.getenv("MAX_RETRIES", "2"))
 
 from app.memory.context_builder import merge_context
+from app.api.v1.routes.followup_utils import is_followup_query
 
 def llmUnderstandNode(state: GraphState) -> GraphState:
 
@@ -58,6 +59,10 @@ def routeAfterVerify(state: GraphState) -> str:
     query = (state.get("query") or "").strip()
 
     if state.get("valid"):
+        context = state.get("context") or state.get("memory")
+        if is_followup_query(query, context):
+            log(f"Follow-up query detected: {query}", "INFO", "LLM_UNDERSTAND")
+            return "followup"
         if intent_type == "vendor_search":
             return "vectorFilter"
         if intent_type == "non_vendor" and not _looks_like_business_query(query):

@@ -36,6 +36,7 @@ def buildAgentGraph():
         {
             "llmUnderstand": "llmUnderstand",
             "vectorFilter": "vectorFilter",
+            "followup": "followup",
             "nonVendorResponse": "nonVendorResponse",
             "end": END,
         },

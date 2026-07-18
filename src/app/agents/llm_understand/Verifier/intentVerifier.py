@@ -18,9 +18,11 @@ def verifyQueryIntent(intent: dict, query: str = "") -> dict:
         errors.append("empty intent response")
         return {"isValid": False, "errors": errors}
 
+    effective_query = query or str(intent.get("retrievalQuery") or intent.get("query") or "")
+
     intent_type = intent.get("intent")
     if intent_type == "non_vendor":
-        if queryHasBusinessSignal(query):
+        if queryHasBusinessSignal(effective_query):
             errors.append(
                 "non_vendor rejected: query mentions a local business; use vendor_search"
             )

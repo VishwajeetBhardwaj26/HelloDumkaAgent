@@ -11,6 +11,8 @@ ENTITY_KEYWORDS = {
     "medicine shops": "pharmacy",
     "clinic": "clinic",
     "clinics": "clinic",
+    "hotel": "hotel",
+    "hotels": "hotel",
     "transport": "transport",
     "transports": "transport",
     "taxi": "transport",

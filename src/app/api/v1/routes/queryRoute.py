@@ -3,138 +3,70 @@ from fastapi import APIRouter
 from app.graphs.main import buildAgentGraph
 from app.schemas.requests.queryRequest import QueryRequest
 from app.schemas.responses.queryResponse import QueryResponse
-from app.memory.last_result import getSearchContext, saveSearchContext
-from app.state.schemas.graphState import GraphState
-from app.memory.sqlite_memory import (
-    saveMessage,
-    getRecentMessages,
-)
-from app.utils.logger import log
-from app.api.v1.routes.followup_utils import (
-    extract_followup_result_count,
-    extract_top_result_count,
-    resolve_previous_results,
-)
+from app.memory.last_result import saveSearchContext
+from app.memory.entity_utils import infer_entity_type
+from app.api.v1.routes.followup_utils import is_followup_query, resolve_previous_results
+from app.memory.last_result import getSearchContext
+from app.utils import log
 
 router = APIRouter(tags=["query"])
 
-agentGraph = buildAgentGraph()
-
-EMPTY_RANKER = {
-    "hasResults": False,
-    "count": 0,
-    "results": [],
-}
+graph = buildAgentGraph()
 
 
 @router.post("/query", response_model=QueryResponse)
-def testQuery(request: QueryRequest) -> QueryResponse:
-    saveMessage(
-        request.sessionId,
-        "user",
-        request.query,
-    )
+def query(request: QueryRequest):
 
-    memory = getRecentMessages(
-        request.sessionId,
-        limit=12,
-    )
+    context = getSearchContext(request.sessionId) if request.sessionId else {}
+    is_followup = bool(is_followup_query(request.query, context) and context)
 
-    context = getSearchContext(request.sessionId)
-    query = request.query.lower()
-
-    results = resolve_previous_results(request.query, context)
-    followup_count = extract_followup_result_count(query)
-    top_count = extract_top_result_count(query)
-
-    if results:
-        followup_results = results[:followup_count] if followup_count > 0 else results
-
-        if followup_results:
-            vendor_names = ", ".join(
-                item.get("vendorName", "Unknown") for item in followup_results
-            )
-
-            log(
-                f"Follow-up query result: "
-                f"session_id={request.sessionId}, "
-                f"count={len(followup_results)}",
-                level="INFO",
-                component="QueryRoute",
-            )
-
-            saveMessage(
-                request.sessionId,
-                "assistant",
-                f"Here are the previous results for {vendor_names}",
-            )
-
+    if is_followup:
+        results = resolve_previous_results(request.query, context)
+        if results:
+            log(f"Follow-up query from memory: {request.query}", "INFO", "QUERY_ROUTE")
             return QueryResponse(
                 hasResults=True,
-                count=len(followup_results),
-                results=followup_results,
-                introduction=f"Here are the previous results:",
+                count=len(results),
+                results=results,
+                introduction="Here are the previous results:",
                 closing="",
             )
-    initial_state: GraphState = {
+
+    log(f"New query running agent: {request.query}", "INFO", "QUERY_ROUTE")
+    result = graph.invoke({
         "query": request.query,
         "sessionId": request.sessionId,
-        "memory": memory,
-        "intent": {},
-        "retryCount": 0,
-        "valid": False,
-        "verifyErrors": [],
-        "vectorFilter": {},
-        "candidateFilter": {},
-        "conceptMatcher": {},
-        "candidateRanker": {},
-        "responseGenerator": {},
-    }
-    result = agentGraph.invoke(initial_state)
+    })
 
-    ranker = result.get("candidateRanker", EMPTY_RANKER)
+    ranker = result.get("candidateRanker", {})
     response = result.get("responseGenerator", {})
 
-    if ranker.get("hasResults", False):
-        saveSearchContext(
-            request.sessionId,
-            {
-                "query": request.query,
-                "entity": None,
-                "results": ranker.get("results", [])
-            }
-        )
+    # Persist a safe search context for follow-up queries
+    try:
+        results = ranker.get("results", []) or []
+        # Normalize results into the expected shape for saveSearchContext
+        prunable_results = []
+        for r in results:
+            if isinstance(r, dict):
+                prunable_results.append({
+                    "vendor": {
+                        "_id": r.get("vendorMongoId") or r.get("vendor", {}).get("_id") if isinstance(r.get("vendor"), dict) else r.get("vendorMongoId"),
+                        "vendorName": r.get("vendorName") or (r.get("vendor") or {}).get("vendorName") or r.get("name"),
+                    },
+                    "finalScore": r.get("score") or r.get("finalScore"),
+                    "ranking": r.get("ranking"),
+                })
 
-    if top_count > 0 and ranker.get("hasResults", False):
-        results = ranker.get("results", [])[:top_count]
-        return QueryResponse(
-            hasResults=bool(results),
-            count=len(results),
-            results=results,
-            introduction=response.get("introduction", ""),
-            closing=response.get("closing", ""),
-        )
-
-    assistantMessage = (
-        response.get("introduction", "")
-        + "\n"
-        + response.get("closing", "")
-    )
-
-    saveMessage(
-        request.sessionId,
-        "assistant",
-        assistantMessage,
-    )
-
-    log(
-        f"Query result: "
-        f"session_id={request.sessionId}, "
-        f"hasResults={ranker.get('hasResults', False)}, "
-        f"count={ranker.get('count', 0)}",
-        level="INFO",
-        component="QueryRoute",
-    )
+        context = {
+            "query": request.query,
+            "entity": infer_entity_type(request.query or ""),
+            "results": prunable_results,
+        }
+        if request.sessionId:
+            saveSearchContext(request.sessionId, context)
+    except Exception:
+        # best-effort persistence; do not block response on save errors
+        pass
 
     return QueryResponse(
         hasResults=ranker.get("hasResults", False),
@@ -143,3 +75,4 @@ def testQuery(request: QueryRequest) -> QueryResponse:
         introduction=response.get("introduction", ""),
         closing=response.get("closing", ""),
     )
+

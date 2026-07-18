@@ -4,6 +4,9 @@ from app.state.schemas.graphState import GraphState
 
 
 def followupNode(state: GraphState) -> GraphState:
+    from app.utils import log
+
+    log(f"Running follow-up agent for query: {state.get('query', '')}", "INFO", "FOLLOWUP")
     context = getSearchContext(state.get("sessionId", "")) if state.get("sessionId") else {}
     results = resolve_previous_results(state.get("query", ""), context)
 
