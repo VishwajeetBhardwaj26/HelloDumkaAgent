@@ -15,6 +15,10 @@ data/checkpoints/*
 data/cache/*
 data/uploads/*
 data/vector_stores/*
+*.db
+**/*.db
+chat_memory.db
+**/chat_memory.db
 
 # Tools
 .pytest_cache/
