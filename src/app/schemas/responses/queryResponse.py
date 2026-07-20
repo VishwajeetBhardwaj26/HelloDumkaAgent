@@ -7,3 +7,4 @@ class QueryResponse(BaseModel):
     results: list
     introduction: str = ""
     closing: str = ""
+    
