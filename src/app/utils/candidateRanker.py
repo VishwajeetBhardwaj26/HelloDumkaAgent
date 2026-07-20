@@ -1,3 +1,4 @@
+from app.api.v1.routes.followup_utils import extract_top_result_count
 from app.utils.rankWeights import (
     HIGH_CONFIDENCE,
     MEDIUM_CONFIDENCE,
@@ -45,7 +46,7 @@ def _topSignals(candidate: dict) -> list[str]:
     ]
 
 
-def rankCandidates(candidates: list[dict]) -> dict:
+def rankCandidates(candidates: list[dict], query: str | None = None) -> dict:
     results = []
     for candidate in candidates or []:
         if candidate.get("removed"):
@@ -66,5 +67,7 @@ def rankCandidates(candidates: list[dict]) -> dict:
         )
 
     results.sort(key=lambda item: item["finalScore"], reverse=True)
-    results = results[:TOP_K]
+    requested_limit = extract_top_result_count(query or "")
+    limit = requested_limit if requested_limit > 0 else TOP_K
+    results = results[:limit]
     return {"hasResults": bool(results), "count": len(results), "results": results}

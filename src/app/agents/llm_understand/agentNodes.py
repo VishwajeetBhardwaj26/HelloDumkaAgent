@@ -5,12 +5,42 @@ from app.agents.llm_understand.TaskPerformer.llmUnderstand import getQueryIntent
 from app.agents.llm_understand.Verifier.intentVerifier import verifyQueryIntent
 from app.state.schemas.graphState import GraphState
 from app.utils import log
+from app.utils.businessSignalTokens import queryHasBusinessSignal
 load_dotenv(Path(__file__).resolve().parents[4] / ".env" / ".env")
 MAX_RETRIES = int(os.getenv("MAX_RETRIES", "2"))
 
+from app.memory.context_builder import merge_context
+from app.api.v1.routes.followup_utils import is_followup_query
+
 def llmUnderstandNode(state: GraphState) -> GraphState:
-    intent = getQueryIntent(state["query"], state.get("verifyErrors"))
-    return {"intent": intent}
+
+    memory = state.get("memory", {})
+
+    prompt = f"""
+Previous Context:
+{memory}
+
+Current Query:
+{state['query']}
+
+Understand the current query.
+"""
+
+    intent = getQueryIntent(
+    state["query"],
+    state.get("memory", []),
+    state.get("verifyErrors"),
+)
+
+    intent = merge_context(
+        current_intent=intent,
+        previous_memory=memory
+    )
+    
+    return {
+        "intent": intent
+    }
+
 
 
 def verifyUnderstandNode(state: GraphState) -> GraphState:
@@ -26,12 +56,24 @@ def verifyUnderstandNode(state: GraphState) -> GraphState:
 
 def routeAfterVerify(state: GraphState) -> str:
     intent_type = (state.get("intent") or {}).get("intent")
+    query = (state.get("query") or "").strip()
+
     if state.get("valid"):
+        context = state.get("context") or state.get("memory")
+        if is_followup_query(query, context):
+            log(f"Follow-up query detected: {query}", "INFO", "LLM_UNDERSTAND")
+            return "followup"
         if intent_type == "vendor_search":
             return "vectorFilter"
-        if intent_type == "non_vendor":
+        if intent_type == "non_vendor" and not _looks_like_business_query(query):
             return "nonVendorResponse"
+        if intent_type == "non_vendor":
+            return "followup"
         return "end"
     if state.get("retryCount", 0) < MAX_RETRIES:
         return "llmUnderstand"
     return "end"
+
+
+def _looks_like_business_query(query: str) -> bool:
+    return queryHasBusinessSignal(query)

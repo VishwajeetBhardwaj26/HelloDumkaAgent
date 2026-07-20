@@ -60,7 +60,7 @@ def normalizeIntent(result: dict) -> dict:
     return result
 
 
-def getQueryIntent(query: str, verifyErrors: list | None = None) -> dict:
+def getQueryIntent(query: str,memory:list |  None =None, verifyErrors: list | None = None) -> dict:
     log(f"User Query: {query}", "INFO", "LLM_UNDERSTAND")
 
     userContent = query
@@ -70,16 +70,31 @@ def getQueryIntent(query: str, verifyErrors: list | None = None) -> dict:
             "Fix and return valid JSON."
         )
 
+    messages = [
+    {
+        "role": "system",
+        "content": PROMPT_FILE.read_text(encoding="utf-8"),
+    }
+]
+
+    if memory:
+      messages.extend(memory)
+
+    messages.append(
+    {
+        "role": "user",
+        "content": userContent,
+    }
+)
+    
     content = callLLM(
-        [
-            {"role": "system", "content": PROMPT_FILE.read_text(encoding="utf-8")},
-            {"role": "user", "content": userContent},
-        ],
-        json_response=True,
-    )
+      messages,
+      json_response=True,
+)
     if not content:
         return {}
 
     result = normalizeIntent(json.loads(content))
     log(json.dumps(result, indent=2), "INFO", "LLM_UNDERSTAND")
     return result
+    

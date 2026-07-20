@@ -1,5 +1,6 @@
 from app.utils.conceptFieldWeights import FIELD_WEIGHTS, VENDOR_FIELD_SOURCES
 from app.utils.conceptSynonyms import (
+    BUSINESS_CONCEPTS,
     GENERIC_MATCH_STOPWORDS,
     MATCH_TYPE_SCORE,
     MEDICAL_CONCEPTS,
@@ -49,6 +50,18 @@ def conceptTerms(concept: str) -> list[tuple[str, str]]:
         terms.extend((item, "alias") for item in aliases)
         terms.extend((item, "related") for item in related)
         return terms
+
+    for key, data in BUSINESS_CONCEPTS.items():
+        keyNorm = normalizeText(key)
+        aliases = [normalizeText(item) for item in data.get("aliases", [])]
+        related = [normalizeText(item) for item in data.get("related", [])]
+        if norm not in {keyNorm, *aliases, *related}:
+            continue
+        terms = [(keyNorm, "direct"), (norm, "direct")]
+        terms.extend((item, "alias") for item in aliases)
+        terms.extend((item, "related") for item in related)
+        return terms
+
     return [(norm, "direct")]
 
 

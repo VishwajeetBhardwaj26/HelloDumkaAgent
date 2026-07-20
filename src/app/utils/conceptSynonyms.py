@@ -51,3 +51,47 @@ GENERIC_MATCH_STOPWORDS = {
     "shop",
     "store",
 }
+
+BUSINESS_CONCEPTS = {
+    "carpenter": {
+        "aliases": [
+            "woodworker",
+            "furniture maker",
+            "joiner",
+            "cabinet maker",
+            "wood artisan",
+            "carpentry",
+        ],
+        "related": [
+            "wood furniture",
+            "woodwork",
+            "custom furniture",
+            "furniture repair",
+            "interior work",
+            "wooden furniture",
+            "cabinetry",
+        ],
+    },
+    "furniture": {
+        "aliases": [
+            "furnitures",
+            "home furniture",
+            "wood furniture",
+            "wooden furniture",
+            "office furniture",
+            "modular furniture",
+        ],
+        "related": [
+            "sofa",
+            "bed",
+            "table",
+            "chair",
+            "wardrobe",
+            "cupboard",
+            "almirah",
+            "cabinet",
+            "wooden door",
+            "custom furniture",
+        ],
+    },
+}

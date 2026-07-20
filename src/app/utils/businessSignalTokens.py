@@ -1,3 +1,5 @@
+import re
+
 BUSINESS_SIGNAL_TOKENS = {
     "hotel",
     "hotels",
@@ -27,8 +29,17 @@ BUSINESS_SIGNAL_TOKENS = {
     "photography",
     "plumber",
     "plumbers",
+    "electrician",
+    "electricians",
     "bakery",
     "bakeries",
     "pharmacy",
     "pharmacies",
+    "service",
+    "services",
 }
+
+
+def queryHasBusinessSignal(query: str) -> bool:
+    tokens = set(re.findall(r"[a-z0-9]+", (query or "").lower()))
+    return bool(tokens & BUSINESS_SIGNAL_TOKENS)
