@@ -5,7 +5,8 @@ from app.schemas.requests.queryRequest import QueryRequest
 from app.schemas.responses.queryResponse import QueryResponse
 from app.memory.last_result import saveSearchContext
 from app.memory.entity_utils import infer_entity_type
-from app.api.v1.routes.followup_utils import is_followup_query, resolve_previous_results
+from app.api.v1.routes.followup_utils import is_followup_query
+from app.agents.followup.resolver import resolve_followup
 from app.memory.last_result import getSearchContext
 from app.utils import log
 
@@ -18,12 +19,15 @@ graph = buildAgentGraph()
 def query(request: QueryRequest):
 
     context = getSearchContext(request.sessionId) if request.sessionId else {}
+
     is_followup = bool(is_followup_query(request.query, context) and context)
 
     if is_followup:
-        results = resolve_previous_results(request.query, context)
-        if results:
-            log(f"Follow-up query from memory: {request.query}", "INFO", "QUERY_ROUTE")
+        resolution = resolve_followup(request.query, context)
+
+        if resolution["status"] == "resolved" and resolution.get("results"):
+            results = resolution["results"]
+            log(f"Follow-up query resolved via memory + LLM intent: {request.query}", "INFO", "QUERY_ROUTE")
             return QueryResponse(
                 hasResults=True,
                 count=len(results),
@@ -31,6 +35,19 @@ def query(request: QueryRequest):
                 introduction="Here are the previous results:",
                 closing="",
             )
+
+        if resolution["status"] == "clarify":
+            log(f"Follow-up query is ambiguous, asking for clarification: {request.query}", "INFO", "QUERY_ROUTE")
+            return QueryResponse(
+                hasResults=False,
+                count=0,
+                results=[],
+                introduction=resolution.get("question", "Could you clarify which one you mean?"),
+                closing="",
+            )
+
+       
+        log(f"Follow-up heuristics matched but intent needs a fresh search: {request.query}", "INFO", "QUERY_ROUTE")
 
     log(f"New query running agent: {request.query}", "INFO", "QUERY_ROUTE")
     result = graph.invoke({
@@ -41,10 +58,10 @@ def query(request: QueryRequest):
     ranker = result.get("candidateRanker", {})
     response = result.get("responseGenerator", {})
 
-    # Persist a safe search context for follow-up queries
+
     try:
         results = ranker.get("results", []) or []
-        # Normalize results into the expected shape for saveSearchContext
+      
         prunable_results = []
         for r in results:
             if isinstance(r, dict):
@@ -65,7 +82,7 @@ def query(request: QueryRequest):
         if request.sessionId:
             saveSearchContext(request.sessionId, context)
     except Exception:
-        # best-effort persistence; do not block response on save errors
+    
         pass
 
     return QueryResponse(
@@ -75,4 +92,3 @@ def query(request: QueryRequest):
         introduction=response.get("introduction", ""),
         closing=response.get("closing", ""),
     )
-
