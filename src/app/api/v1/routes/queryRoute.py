@@ -3,10 +3,12 @@ from fastapi import APIRouter
 from app.graphs.main import buildAgentGraph
 from app.schemas.requests.queryRequest import QueryRequest
 from app.schemas.responses.queryResponse import QueryResponse
-from app.memory.last_result import saveSearchContext
+from app.memory.last_result import saveSearchContext, save_turn_memory, get_turn_memory
 from app.memory.entity_utils import infer_entity_type
-from app.api.v1.routes.followup_utils import is_followup_query
+from app.api.v1.routes.followup_utils import is_followup_query, targets_specific_previous_result
 from app.agents.followup.resolver import resolve_followup
+from app.agents.followup.service_memory import match_services
+from app.agents.llm_understand.TaskPerformer.llmUnderstand import getQueryIntent
 from app.memory.last_result import getSearchContext
 from app.utils import log
 
@@ -23,6 +25,31 @@ def query(request: QueryRequest):
     is_followup = bool(is_followup_query(request.query, context) and context)
 
     if is_followup:
+        saved_turns = get_turn_memory(request.sessionId) if request.sessionId else None
+
+        wants_specific_item = targets_specific_previous_result(request.query, context)
+
+        if saved_turns and not wants_specific_item:
+
+            try:
+                followup_intent = getQueryIntent(request.query)
+                followup_services = (followup_intent or {}).get("retrievalConcepts", [])
+            except Exception as exc:
+                log(f"Could not extract services for follow-up query: {exc}", "WARN", "QUERY_ROUTE")
+                followup_services = []
+
+            matched_turn = match_services(followup_services, saved_turns)
+            if matched_turn:
+                cached = matched_turn.get("response") or {}
+                log(f"Follow-up resolved via cached service memory: {request.query}", "INFO", "QUERY_ROUTE")
+                return QueryResponse(
+                    hasResults=cached.get("hasResults", False),
+                    count=cached.get("count", 0),
+                    results=cached.get("results", []),
+                    introduction=cached.get("introduction", ""),
+                    closing=cached.get("closing", ""),
+                )
+
         resolution = resolve_followup(request.query, context)
 
         if resolution["status"] == "resolved" and resolution.get("results"):
@@ -46,7 +73,6 @@ def query(request: QueryRequest):
                 closing="",
             )
 
-       
         log(f"Follow-up heuristics matched but intent needs a fresh search: {request.query}", "INFO", "QUERY_ROUTE")
 
     log(f"New query running agent: {request.query}", "INFO", "QUERY_ROUTE")
@@ -57,11 +83,19 @@ def query(request: QueryRequest):
 
     ranker = result.get("candidateRanker", {})
     response = result.get("responseGenerator", {})
+    services = (result.get("intent") or {}).get("retrievalConcepts", [])
 
+    final_response = {
+        "hasResults": ranker.get("hasResults", False),
+        "count": ranker.get("count", 0),
+        "results": ranker.get("results", []),
+        "introduction": response.get("introduction", ""),
+        "closing": response.get("closing", ""),
+    }
 
     try:
         results = ranker.get("results", []) or []
-      
+
         prunable_results = []
         for r in results:
             if isinstance(r, dict):
@@ -74,21 +108,16 @@ def query(request: QueryRequest):
                     "ranking": r.get("ranking"),
                 })
 
-        context = {
+        search_context = {
             "query": request.query,
             "entity": infer_entity_type(request.query or ""),
             "results": prunable_results,
         }
         if request.sessionId:
-            saveSearchContext(request.sessionId, context)
+            saveSearchContext(request.sessionId, search_context)
+            save_turn_memory(request.sessionId, request.query, services, final_response)
     except Exception:
-    
+
         pass
 
-    return QueryResponse(
-        hasResults=ranker.get("hasResults", False),
-        count=ranker.get("count", 0),
-        results=ranker.get("results", []),
-        introduction=response.get("introduction", ""),
-        closing=response.get("closing", ""),
-    )
+    return QueryResponse(**final_response)
