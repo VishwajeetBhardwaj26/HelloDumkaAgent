@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+import threading
 from pathlib import Path
 
 from app.utils.logger import log
@@ -122,5 +123,48 @@ def getSearchContext(sessionId: str):
     finally:
         if conn is not None:
             conn.close()
+
+
+MAX_TURN_MEMORY = 8
+
+_TURN_MEMORY: dict[str, list[dict]] = {}
+_TURN_MEMORY_LOCK = threading.Lock()
+
+
+def save_turn_memory(sessionId: str, query: str, services: list, response: dict):
+    """Append a {query, services, response} record for a completed NON-follow-up
+    turn to the in-memory cache for this session. `services` is the LLM's
+    retrievalConcepts for that query, and `response` is the full response dict
+    returned to the user. Used later to resolve follow-up queries by matching
+    services instead of re-running vendor search - see
+    app.agents.followup.service_memory.
+
+    This never touches SQLite/session_context - it's purely in-process memory,
+    capped at MAX_TURN_MEMORY entries per session, and is lost on restart.
+    """
+    if not sessionId:
+        return
+    try:
+        with _TURN_MEMORY_LOCK:
+            turns = _TURN_MEMORY.setdefault(sessionId, [])
+            turns.append(
+                {
+                    "query": query,
+                    "services": list(services or []),
+                    "response": response or {},
+                }
+            )
+            del turns[:-MAX_TURN_MEMORY]
+    except Exception as exc:
+        log(f"Turn memory save failed: {exc}", level="ERROR", component="SessionContext")
+
+
+def get_turn_memory(sessionId: str) -> list[dict]:
+    """Return a snapshot copy of the in-memory turns saved for this session
+    (most recent last), or an empty list if none are saved / no sessionId."""
+    if not sessionId:
+        return []
+    with _TURN_MEMORY_LOCK:
+        return list(_TURN_MEMORY.get(sessionId, []))
 
 

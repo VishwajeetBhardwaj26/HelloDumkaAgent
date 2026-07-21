@@ -159,6 +159,40 @@ def _matches_previous_result_name(query: str, context: dict | None) -> bool:
     return False
 
 
+def targets_specific_previous_result(query: str, context: dict | None = None) -> bool:
+    """True when the query is asking about ONE particular item from the
+    previously shown list - by ordinal ("the second one", "3rd hotel"), by
+    a name that matches an entry, or by another specific-item phrase (e.g.
+    "the second cafe", "that one").
+
+    This is used to gate the fast cached-service-memory shortcut in
+    queryRoute.py / followup/agentNodes.py: that shortcut only compares
+    business-type concepts (e.g. "cafe") and has no notion of *which*
+    item the user means, so it will happily hand back the ENTIRE cached
+    list for a query like "tell me about the second cafe" or a query
+    naming one particular vendor. Any query that targets a specific item
+    must skip that shortcut and go through the index/name-aware resolver
+    instead.
+    """
+    normalized_query = (query or "").strip().lower()
+    if not normalized_query:
+        return False
+
+    if FOLLOWUP_ORDINALS.search(normalized_query):
+        return True
+
+    if re.search(r"\b\d+(?:st|nd|rd|th)\b", normalized_query):
+        return True
+
+    if FOLLOWUP_SPECIFIC_ITEM_PATTERN.search(normalized_query):
+        return True
+
+    if _matches_previous_result_name(normalized_query, context):
+        return True
+
+    return False
+
+
 def is_followup_query(query: str, context: dict | None = None) -> bool:
     normalized_query = (query or "").strip().lower()
     if not normalized_query:
