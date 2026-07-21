@@ -7,6 +7,9 @@ from pymongo import MongoClient
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 sys.path.insert(0, str(SRC_DIR))
 from app.utils.logger import log
+SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+from vendorTransform import transformSource
 load_dotenv(Path(__file__).resolve().parents[2] / ".env" / ".env")
 SOURCE_COLLECTION = "Data_Collection_Team_Updates"
 DEST_COLLECTION = "vendor"
@@ -71,14 +74,21 @@ def isUpdatedRecord(source: dict) -> bool:
         return False
     return createdDate < lastUpdated
 def buildUpdates(source: dict, destination: dict) -> dict:
+    transformed = transformSource(source)
     updates = {}
-    fields = SYNC_FIELDS or source.keys()
+    fields = SYNC_FIELDS or transformed.keys()
+
     for field in fields:
-        if field in SKIP_FIELDS:
+        if field in SKIP_FIELDS or field not in transformed:
             continue
-        value = source.get(field)
+
+        value = transformed[field]
+        if value is None:
+            continue
+
         if destination.get(field) != value:
             updates[field] = value
+
     return updates
 def indexByName(documents: list[dict]) -> dict[str, list[dict]]:
     indexed = {}
