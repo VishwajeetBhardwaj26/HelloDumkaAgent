@@ -130,7 +130,8 @@ def test_query_route_uses_session_context_for_followup(monkeypatch):
 
     assert response.hasResults is True
     assert response.count == 1
-    assert response.results[0]["vendorName"] == "Hotel Sagar"
+   
+    assert response.results[0]["vendor"]["vendorName"] == "Hotel Sagar"
 
 
 @pytest.mark.parametrize(
