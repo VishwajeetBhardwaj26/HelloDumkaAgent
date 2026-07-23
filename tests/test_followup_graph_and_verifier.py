@@ -23,7 +23,8 @@ def test_followup_node_returns_previous_results_from_session_context(monkeypatch
     result = followup_agent_nodes.followupNode(state)
 
     assert result["candidateRanker"]["hasResults"] is True
-    assert result["candidateRanker"]["results"][0]["vendorName"] == "Hotel Galaxy"
+
+    assert result["candidateRanker"]["results"][0]["vendor"]["vendorName"] == "Hotel Galaxy"
 
 
 def test_verify_query_intent_rejects_non_vendor_for_business_queries():
