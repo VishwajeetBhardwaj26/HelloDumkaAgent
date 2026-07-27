@@ -1,10 +1,10 @@
 RANK_WEIGHTS = {
-    "semanticScore": 0.35,
-    "conceptScore": 0.40,
-    "constraintMatchScore": 0.10,
-    "ratingScore": 0.07,
-    "reviewScore": 0.05,
-    "localityScore": 0.03,
+    "semanticScore": 0.30,
+    "conceptScore": 0.35,
+    "constraintMatchScore": 0.12,
+    "ratingScore": 0.06,
+    "reviewScore": 0.04,
+    "localityScore": 0.13,
 }
 MINIMUM_FINAL_SCORE = 0.45
 HIGH_CONFIDENCE = 0.80

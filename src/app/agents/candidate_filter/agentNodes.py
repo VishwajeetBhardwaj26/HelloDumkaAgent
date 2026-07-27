@@ -13,6 +13,17 @@ def candidateFilterNode(state: GraphState) -> GraphState:
         "INFO",
         "CANDIDATE_PROCESSOR",
     )
+    if constraints.get("locality"):
+        for candidate in candidates:
+            vendor = candidate.get("vendor") or {}
+            name = vendor.get("vendorName") or vendor.get("hospitalName", {}).get("official") or "?"
+            log(
+                f"  locality check: {name!r} -> localityScore={candidate.get('localityScore')} "
+                f"matchedConstraints={candidate.get('debug', {}).get('matchedConstraints')} "
+                f"failedConstraints={candidate.get('debug', {}).get('failedConstraints')}",
+                "DEBUG",
+                "CANDIDATE_PROCESSOR",
+            )
     return {
         "candidateFilter": {
             "constraints": constraints,

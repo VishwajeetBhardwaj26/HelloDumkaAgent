@@ -29,6 +29,8 @@ LOCALITY_PATHS = [
     ("location", "landmark"),
     ("location", "address"),
     ("location", "address2"),
+    ("locality",),
+    ("category", "locality"),
 ]
 
 

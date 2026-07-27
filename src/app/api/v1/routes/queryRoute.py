@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from app.graphs.main import buildAgentGraph
 from app.schemas.requests.queryRequest import QueryRequest
 from app.schemas.responses.queryResponse import QueryResponse
-from app.memory.last_result import saveSearchContext, save_turn_memory, get_turn_memory
+from app.memory.last_result import saveSearchContext, save_turn_memory, get_turn_memory, save_last_intent
 from app.memory.entity_utils import infer_entity_type
 from app.api.v1.routes.followup_utils import is_followup_query, targets_specific_previous_result
 from app.agents.followup.resolver import resolve_followup
@@ -30,7 +30,7 @@ def query(request: QueryRequest):
         wants_specific_item = targets_specific_previous_result(request.query, context)
 
         if saved_turns and not wants_specific_item:
-
+    
             try:
                 followup_intent = getQueryIntent(request.query)
                 followup_services = (followup_intent or {}).get("retrievalConcepts", [])
@@ -49,7 +49,6 @@ def query(request: QueryRequest):
                     introduction=cached.get("introduction", ""),
                     closing=cached.get("closing", ""),
                 )
-
         resolution = resolve_followup(request.query, context)
 
         if resolution["status"] == "resolved" and resolution.get("results"):
@@ -84,17 +83,23 @@ def query(request: QueryRequest):
     ranker = result.get("candidateRanker", {})
     response = result.get("responseGenerator", {})
     services = (result.get("intent") or {}).get("retrievalConcepts", [])
+    ranked_results = ranker.get("results", []) or []
+    ranked_results = sorted(
+        ranked_results,
+        key=lambda item: (item or {}).get("finalScore") or (item or {}).get("ranking", {}).get("finalScore") or 0,
+        reverse=True,
+    )
 
     final_response = {
         "hasResults": ranker.get("hasResults", False),
         "count": ranker.get("count", 0),
-        "results": ranker.get("results", []),
+        "results": ranked_results,
         "introduction": response.get("introduction", ""),
         "closing": response.get("closing", ""),
     }
 
     try:
-        results = ranker.get("results", []) or []
+        results = ranked_results
 
         prunable_results = []
         for r in results:
@@ -116,6 +121,9 @@ def query(request: QueryRequest):
         if request.sessionId:
             saveSearchContext(request.sessionId, search_context)
             save_turn_memory(request.sessionId, request.query, services, final_response)
+            resolved_intent = result.get("intent") or {}
+            if resolved_intent.get("retrievalConcepts"):
+                save_last_intent(request.sessionId, resolved_intent)
     except Exception:
 
         pass
