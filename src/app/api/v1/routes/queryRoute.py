@@ -8,6 +8,7 @@ from app.memory.entity_utils import infer_entity_type
 from app.api.v1.routes.followup_utils import is_followup_query, targets_specific_previous_result
 from app.agents.followup.resolver import resolve_followup
 from app.agents.followup.service_memory import match_services
+from app.agents.vendor_detail.agentNodes import handleVendorDetailQuery
 from app.agents.llm_understand.TaskPerformer.llmUnderstand import getQueryIntent
 from app.memory.last_result import getSearchContext
 from app.utils import log
@@ -21,6 +22,11 @@ graph = buildAgentGraph()
 def query(request: QueryRequest):
 
     context = getSearchContext(request.sessionId) if request.sessionId else {}
+
+    detail_response = handleVendorDetailQuery(request.query, context)
+    if detail_response is not None:
+        log(f"Resolved as vendor detail query: {request.query}", "INFO", "QUERY_ROUTE")
+        return QueryResponse(**detail_response)
 
     is_followup = bool(is_followup_query(request.query, context) and context)
 
