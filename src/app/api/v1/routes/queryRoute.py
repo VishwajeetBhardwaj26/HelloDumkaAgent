@@ -26,6 +26,36 @@ def query(request: QueryRequest):
     detail_response = handleVendorDetailQuery(request.query, context)
     if detail_response is not None:
         log(f"Resolved as vendor detail query: {request.query}", "INFO", "QUERY_ROUTE")
+
+        if request.sessionId and detail_response.get("hasResults"):
+            pruned_results = []
+            for r in detail_response.get("results") or []:
+                vendor = r.get("vendor") if isinstance(r, dict) else None
+                if isinstance(vendor, dict):
+                    pruned_results.append({
+                        "vendor": {
+                            "_id": vendor.get("_id"),
+                            "vendorName": (
+                                vendor.get("vendorName")
+                                or vendor.get("name")
+                                or (vendor.get("restaurantName") or {}).get("official")
+                            ),
+                        },
+                    })
+
+            if pruned_results:
+                try:
+                    saveSearchContext(
+                        request.sessionId,
+                        {
+                            "query": request.query,
+                            "entity": infer_entity_type(request.query or "") or "vendor",
+                            "results": pruned_results,
+                        },
+                    )
+                except Exception as exc:
+                    log(f"Could not persist vendor-detail context: {exc}", "WARN", "QUERY_ROUTE")
+
         return QueryResponse(**detail_response)
 
     is_followup = bool(is_followup_query(request.query, context) and context)
