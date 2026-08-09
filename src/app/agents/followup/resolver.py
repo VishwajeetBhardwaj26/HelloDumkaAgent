@@ -1,6 +1,6 @@
 from app.agents.followup.TaskPerformer.followupIntent import getFollowupIntent
 from app.api.v1.routes.followup_utils import resolve_previous_results
-from app.utils import log
+from app.utils import getVendorsByIds, log
 
 POOL_LIMIT = 20
 
@@ -59,12 +59,40 @@ def build_memory_pool(context: dict, limit: int = POOL_LIMIT) -> tuple[list[dict
     return pool, index_map
 
 
+def _hydrate_results(results: list[dict]) -> list[dict]:
+    """Session memory only stores a pruned shape (vendorMongoId, vendorName,
+    finalScore, ranking) - not the full vendor document. Re-fetch the full
+    vendor docs here so follow-up results carry the same {"vendor": {...}}
+    shape as a fresh search, before they reach the response generator or
+    the API response."""
+    vendor_ids = [item.get("vendorMongoId") for item in results if isinstance(item, dict)]
+    vendors = getVendorsByIds(vendor_ids)
+
+    hydrated = []
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        if isinstance(item.get("vendor"), dict) and item["vendor"]:
+            hydrated.append(item)
+            continue
+        vendor_id = item.get("vendorMongoId")
+        vendor = vendors.get(vendor_id) or {"_id": vendor_id, "vendorName": item.get("vendorName")}
+        hydrated.append(
+            {
+                "vendor": vendor,
+                "finalScore": item.get("finalScore"),
+                "ranking": item.get("ranking"),
+            }
+        )
+    return hydrated
+
+
 def _fallback(query: str, context: dict) -> dict:
     """Deterministic regex/heuristic resolution, used only when the LLM is
     unavailable or inconclusive - never as the primary path."""
     legacy = resolve_previous_results(query, context)
     if legacy:
-        return {"status": "resolved", "results": legacy}
+        return {"status": "resolved", "results": _hydrate_results(legacy)}
     return {"status": "new_search"}
 
 
@@ -113,7 +141,7 @@ def resolve_followup(query: str, context: dict | None) -> dict:
 
     if action == "show_all":
         results = [index_map[item["index"]] for item in pool]
-        return {"status": "resolved", "results": results}
+        return {"status": "resolved", "results": _hydrate_results(results)}
 
     selected_indices = intent.get("selectedIndices") or []
     seen_idx: set = set()
@@ -125,6 +153,6 @@ def resolve_followup(query: str, context: dict | None) -> dict:
         results.append(index_map[idx])
 
     if results:
-        return {"status": "resolved", "results": results}
+        return {"status": "resolved", "results": _hydrate_results(results)}
 
     return _fallback(query, context)

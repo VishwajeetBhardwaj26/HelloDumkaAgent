@@ -1,5 +1,7 @@
 from app.agents.followup.resolver import resolve_followup
-from app.memory.last_result import getSearchContext
+from app.agents.followup.service_memory import match_services
+from app.api.v1.routes.followup_utils import targets_specific_previous_result
+from app.memory.last_result import getSearchContext, get_turn_memory
 from app.state.schemas.graphState import GraphState
 
 NOT_MATCHED_INTRO = "I couldn't match that to what we discussed earlier."
@@ -14,6 +16,27 @@ def followupNode(state: GraphState) -> GraphState:
 
     sessionId = state.get("sessionId", "")
     context = getSearchContext(sessionId) if sessionId else {}
+
+    saved_turns = get_turn_memory(sessionId) if sessionId else None
+    wants_specific_item = targets_specific_previous_result(query, context)
+
+    if saved_turns and not wants_specific_item:
+        current_services = (state.get("intent") or {}).get("retrievalConcepts", [])
+        matched_turn = match_services(current_services, saved_turns)
+        if matched_turn:
+            cached = matched_turn.get("response") or {}
+            results = cached.get("results", [])
+            return {
+                "candidateRanker": {
+                    "hasResults": cached.get("hasResults", bool(results)),
+                    "count": cached.get("count", len(results)),
+                    "results": results,
+                },
+                "responseGenerator": {
+                    "introduction": cached.get("introduction", ""),
+                    "closing": cached.get("closing", ""),
+                },
+            }
 
     resolution = resolve_followup(query, context)
 
