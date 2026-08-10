@@ -174,7 +174,8 @@ def embedVendor(vendor: dict, embedCollection) -> dict | None:
             "embeddedText": embeddedText,
             "embedding": createEmbedding(embeddedText),
             "model": EMBED_MODEL,
-            "updatedAt": datetime.now(timezone.utc).isoformat(),
+            "sourceUpdatedAt": vendor.get("updatedAt"),
+            "embeddedAt": datetime.now(timezone.utc).isoformat(),
         }
 
         embedCollection.update_one(
@@ -194,6 +195,53 @@ def embedVendor(vendor: dict, embedCollection) -> dict | None:
         return None
 
 
+def parseDate(value) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        if text.endswith("Z"):
+            text = f"{text[:-1]}+00:00"
+        try:
+            parsed = datetime.fromisoformat(text)
+            return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+        except ValueError:
+            return None
+    return None
+
+
+def buildEmbeddedIndex(embedCollection) -> dict[str, datetime | None]:
+    """Map vendorMongoId -> the updatedAt timestamp the current embedding
+    was generated from, so we can tell a stale embedding from a fresh one
+    without re-embedding everything to find out."""
+    index: dict[str, datetime | None] = {}
+    for doc in embedCollection.find({}, {"vendorMongoId": 1, "sourceUpdatedAt": 1}):
+        vendorId = doc.get("vendorMongoId")
+        if vendorId:
+            index[vendorId] = parseDate(doc.get("sourceUpdatedAt"))
+    return index
+
+
+def needsEmbedding(vendor: dict, embeddedIndex: dict[str, datetime | None]) -> bool:
+    vendorId = str(vendor["_id"])
+    if vendorId not in embeddedIndex:
+        return True 
+
+    vendorUpdatedAt = parseDate(vendor.get("updatedAt"))
+    if vendorUpdatedAt is None:
+        return False 
+
+    embeddedAt = embeddedIndex[vendorId]
+    if embeddedAt is None:
+        return True  
+
+    return vendorUpdatedAt > embeddedAt
+
+
 def getMongoCollection(collectionName: str):
     uri = os.getenv("MONGODB_URI")
     dbName = os.getenv("MONGODB_DATABASE")
@@ -206,13 +254,23 @@ if __name__ == "__main__":
     vendorCollection = getMongoCollection(VENDOR_COLLECTION)
     embedCollection = getMongoCollection(EMBED_COLLECTION)
     vendors = list(vendorCollection.find({}))
+    embeddedIndex = buildEmbeddedIndex(embedCollection)
 
-    log(f"Found {len(vendors)} vendors", "INFO")
-
-    for vendor in vendors:
-        embedVendor(vendor, embedCollection)
+    toEmbed = [v for v in vendors if needsEmbedding(v, embeddedIndex)]
+    skipped = len(vendors) - len(toEmbed)
 
     log(
-        f"Embedding complete in {EMBED_COLLECTION} ({embedCollection.count_documents({})} docs)",
+        f"Found {len(vendors)} vendors: {len(toEmbed)} new/updated, {skipped} unchanged (skipped)",
+        "INFO",
+    )
+
+    embedded = 0
+    for vendor in toEmbed:
+        if embedVendor(vendor, embedCollection) is not None:
+            embedded += 1
+
+    log(
+        f"Embedding complete in {EMBED_COLLECTION}: {embedded} embedded this run, "
+        f"{skipped} skipped as unchanged ({embedCollection.count_documents({})} total docs)",
         "INFO",
     )
