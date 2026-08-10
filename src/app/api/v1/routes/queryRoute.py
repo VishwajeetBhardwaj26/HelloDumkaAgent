@@ -91,6 +91,7 @@ def query(request: QueryRequest):
         "results": ranker.get("results", []),
         "introduction": response.get("introduction", ""),
         "closing": response.get("closing", ""),
+        "pricingNote": response.get("pricingNote", ""),
     }
 
     try:
