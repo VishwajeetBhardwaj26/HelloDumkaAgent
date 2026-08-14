@@ -27,26 +27,26 @@ GENERIC_BLOCKS = {
 
 GENERIC_ROOT_FIELDS = GENERIC_SCALARS | GENERIC_ARRAYS | GENERIC_OBJECTS | GENERIC_BLOCKS
 
-LOCATION_FIELDS = {
-    "city",
-    "district",
-    "block",
-    "locality",
-    "address",
-    "address2",
-    "address3",
-    "landmark",
-    "state",
-    "country",
-    "pincode",
-    "geo",
-    "coordinates",
+LOCATION_FIELD_ALIASES = {
+    "city": ["city", "CITY"],
+    "district": ["district", "DISTRICT"],
+    "block": ["block", "BLOCK"],
+    "locality": ["locality", "LOCALITY"],
+    "address": ["address", "ADDRESS"],
+    "address2": ["address2", "ADDRESS2"],
+    "address3": ["address3", "ADDRESS3"],
+    "landmark": ["landmark", "LANDMARK"],
+    "state": ["state", "STATE"],
+    "country": ["country", "COUNTRY"],
+    "pincode": ["pincode", "PINCODE", "PIN_CODE", "pinCode"],
+    "geo": ["geo", "GEO"],
+    "coordinates": ["coordinates", "COORDINATES"],
 }
 
 CONTACT_ALIASES = {
-    "phone": ["phone", "primaryPhone"],
-    "phoneSecondary": ["phoneSecondary", "secondaryPhone"],
-    "whatsapp": ["whatsapp", "whatsappNumber"],
+    "phone": ["phone", "primaryPhone", "PHONE", "Phone"],
+    "phoneSecondary": ["phoneSecondary", "secondaryPhone", "PHONE_SECONDARY"],
+    "whatsapp": ["whatsapp", "whatsappNumber", "WHATSAPP", "Whatsapp"],
     "email": ["email"],
     "website": ["website"],
     "facebook": ["facebook"],
@@ -124,15 +124,18 @@ def transformLocation(location: dict) -> dict:
         return {}
 
     transformed = {}
-    for key in LOCATION_FIELDS:
-        if key in location and _hasValue(location.get(key)):
-            transformed[key] = location[key]
+    for target, aliases in LOCATION_FIELD_ALIASES.items():
+        if target == "geo":
+            continue
+        value = _pickFirst(location, aliases)
+        if value is not None:
+            transformed[target] = value
 
-    geo = location.get("geo")
+    geo = _pickFirst(location, LOCATION_FIELD_ALIASES["geo"])
     if isinstance(geo, dict) and _hasValue(geo):
         transformed["geo"] = {
-            "type": geo.get("type") or "Point",
-            "coordinates": geo.get("coordinates", [None, None]),
+            "type": geo.get("type") or geo.get("TYPE") or "Point",
+            "coordinates": geo.get("coordinates") or geo.get("COORDINATES") or [None, None],
         }
 
     return transformed
