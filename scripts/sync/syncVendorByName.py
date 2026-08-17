@@ -73,10 +73,9 @@ def isUpdatedRecord(source: dict) -> bool:
     if not createdDate or not lastUpdated:
         return False
     return createdDate < lastUpdated
-def buildUpdates(source: dict, destination: dict) -> dict:
-    transformed = transformSource(source)
-    updates = {}
+def pickSyncFields(transformed: dict) -> dict:
     fields = SYNC_FIELDS or transformed.keys()
+    picked = {}
 
     for field in fields:
         if field in SKIP_FIELDS or field not in transformed:
@@ -86,10 +85,28 @@ def buildUpdates(source: dict, destination: dict) -> dict:
         if value is None:
             continue
 
+        picked[field] = value
+
+    return picked
+
+
+def buildUpdates(source: dict, destination: dict) -> dict:
+    transformed = pickSyncFields(transformSource(source))
+    updates = {}
+
+    for field, value in transformed.items():
         if destination.get(field) != value:
             updates[field] = value
 
     return updates
+
+
+def buildNewDocument(source: dict) -> dict:
+    doc = pickSyncFields(transformSource(source))
+    now = datetime.now(timezone.utc).isoformat()
+    doc["createdAt"] = now
+    doc["updatedAt"] = now
+    return doc
 def indexByName(documents: list[dict]) -> dict[str, list[dict]]:
     indexed = {}
     for doc in documents:
@@ -106,6 +123,7 @@ def syncVendors():
     destByName = indexByName(destDocs)
     matched = 0
     updated = 0
+    inserted = 0
     skipped = 0
     notUpdated = 0
     log(
@@ -113,9 +131,6 @@ def syncVendors():
         "INFO",
     )
     for source in sourceDocs:
-        if not isUpdatedRecord(source):
-            notUpdated += 1
-            continue
         vendorName = source.get(MATCH_FIELD)
         key = normalizeName(vendorName)
         if not key:
@@ -125,8 +140,22 @@ def syncVendors():
 
         destinations = destByName.get(key, [])
         if not destinations:
-            skipped += 1
+            newDoc = buildNewDocument(source)
+            if not newDoc.get(MATCH_FIELD):
+                skipped += 1
+                log(f"Skipping insert without {MATCH_FIELD} after transform", "WARNING")
+                continue
+
+            result = destCollection.insert_one(newDoc)
+            inserted += 1
+            destByName.setdefault(key, []).append({**newDoc, "_id": result.inserted_id})
+            log(f"Inserted {vendorName}", "INFO")
             continue
+
+        if not isUpdatedRecord(source):
+            notUpdated += 1
+            continue
+
         matched += 1
         for destination in destinations:
             changes = buildUpdates(source, destination)
@@ -140,8 +169,8 @@ def syncVendors():
                 "INFO",
             )
     log(
-        f"Sync complete: source={len(sourceDocs)}, updatedRecords={len(sourceDocs) - notUpdated}, "
-        f"matched={matched}, updated={updated}, skipped={skipped}, notUpdated={notUpdated}",
+        f"Sync complete: source={len(sourceDocs)}, matched={matched}, updated={updated}, "
+        f"inserted={inserted}, notUpdated={notUpdated}, skipped={skipped}",
         "INFO",
     )
 if __name__ == "__main__":
