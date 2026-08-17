@@ -158,18 +158,22 @@ def createEmbedding(text: str) -> list[float]:
     return response.data[0].embedding
 
 
-def embedVendor(vendor: dict, embedCollection) -> dict | None:
+def embedVendor(vendor: dict, embedCollection, reason: str = "updated") -> dict | None:
+    vendorId = str(vendor.get("_id"))
+    vendorName = vendor.get("vendorName") or "(unnamed vendor)"
+
     try:
         embeddedText = buildEmbeddedText(vendor)
         if not embeddedText:
             log(
-                f"Skipping {vendor.get('vendorName')} (no embeddable text)",
+                f"Skipped [{vendorId}] {vendorName} - no embeddable text",
                 "WARNING",
+                "EMBED_PIPELINE",
             )
             return None
 
         doc = {
-            "vendorMongoId": str(vendor["_id"]),
+            "vendorMongoId": vendorId,
             "vendorName": vendor.get("vendorName"),
             "embeddedText": embeddedText,
             "embedding": createEmbedding(embeddedText),
@@ -184,14 +188,12 @@ def embedVendor(vendor: dict, embedCollection) -> dict | None:
             upsert=True,
         )
 
-        log(f"Embedded: {vendor.get('vendorName')}", "INFO")
+        label = "Embedded (new)" if reason == "new" else "Embedded (updated)"
+        log(f"{label} [{vendorId}] {vendorName}", "INFO", "EMBED_PIPELINE")
         return doc
 
     except Exception as error:
-        log(
-            f"Failed: {vendor.get('vendorName')} | {error}",
-            "ERROR",
-        )
+        log(f"Failed [{vendorId}] {vendorName} | {error}", "ERROR", "EMBED_PIPELINE")
         return None
 
 
@@ -226,20 +228,46 @@ def buildEmbeddedIndex(embedCollection) -> dict[str, datetime | None]:
     return index
 
 
-def needsEmbedding(vendor: dict, embeddedIndex: dict[str, datetime | None]) -> bool:
+def classifyVendor(vendor: dict, embeddedIndex: dict[str, datetime | None]) -> str:
+    """Returns "new", "updated", or "unchanged" for a vendor against the
+    current embed collection, so the run can log exactly which bucket
+    each vendor fell into."""
     vendorId = str(vendor["_id"])
     if vendorId not in embeddedIndex:
-        return True 
+        return "new"
 
     vendorUpdatedAt = parseDate(vendor.get("updatedAt"))
     if vendorUpdatedAt is None:
-        return False 
+        return "unchanged"
 
     embeddedAt = embeddedIndex[vendorId]
     if embeddedAt is None:
-        return True  
+        return "updated"
 
-    return vendorUpdatedAt > embeddedAt
+    return "updated" if vendorUpdatedAt > embeddedAt else "unchanged"
+
+
+def pruneDeletedEmbeddings(vendorCollection, embedCollection) -> int:
+    """Remove embeddings for vendors that no longer exist in the source
+    `vendor` collection, logging each one by vendorMongoId and the name
+    it was last known by. Returns the number removed."""
+    currentVendorIds = {str(doc["_id"]) for doc in vendorCollection.find({}, {"_id": 1})}
+
+    staleDocs = list(
+        embedCollection.find({}, {"vendorMongoId": 1, "vendorName": 1})
+    )
+    staleDocs = [d for d in staleDocs if d.get("vendorMongoId") not in currentVendorIds]
+
+    for doc in staleDocs:
+        vendorId = doc.get("vendorMongoId")
+        vendorName = doc.get("vendorName") or "(unnamed vendor)"
+        try:
+            embedCollection.delete_one({"vendorMongoId": vendorId})
+            log(f"Deleted (vendor removed) [{vendorId}] {vendorName}", "INFO", "EMBED_PIPELINE")
+        except Exception as error:
+            log(f"Failed to delete [{vendorId}] {vendorName} | {error}", "ERROR", "EMBED_PIPELINE")
+
+    return len(staleDocs)
 
 
 def getMongoCollection(collectionName: str):
@@ -251,26 +279,45 @@ def getMongoCollection(collectionName: str):
 
 
 if __name__ == "__main__":
+    runStart = datetime.now(timezone.utc)
+    log(f"Embedding pipeline run started at {runStart.isoformat()}", "INFO", "EMBED_PIPELINE")
+
     vendorCollection = getMongoCollection(VENDOR_COLLECTION)
     embedCollection = getMongoCollection(EMBED_COLLECTION)
+
+    deletedCount = pruneDeletedEmbeddings(vendorCollection, embedCollection)
+
     vendors = list(vendorCollection.find({}))
     embeddedIndex = buildEmbeddedIndex(embedCollection)
 
-    toEmbed = [v for v in vendors if needsEmbedding(v, embeddedIndex)]
-    skipped = len(vendors) - len(toEmbed)
+    classified = [(v, classifyVendor(v, embeddedIndex)) for v in vendors]
+    newCount = sum(1 for _, reason in classified if reason == "new")
+    updatedCount = sum(1 for _, reason in classified if reason == "updated")
+    unchangedCount = sum(1 for _, reason in classified if reason == "unchanged")
 
     log(
-        f"Found {len(vendors)} vendors: {len(toEmbed)} new/updated, {skipped} unchanged (skipped)",
+        f"Found {len(vendors)} vendors: {newCount} new, {updatedCount} updated, "
+        f"{unchangedCount} unchanged, {deletedCount} deleted",
         "INFO",
+        "EMBED_PIPELINE",
     )
 
-    embedded = 0
-    for vendor in toEmbed:
-        if embedVendor(vendor, embedCollection) is not None:
-            embedded += 1
+    embeddedOk = 0
+    failed = 0
+    for vendor, reason in classified:
+        if reason == "unchanged":
+            continue
+        if embedVendor(vendor, embedCollection, reason) is not None:
+            embeddedOk += 1
+        else:
+            failed += 1
 
+    runEnd = datetime.now(timezone.utc)
     log(
-        f"Embedding complete in {EMBED_COLLECTION}: {embedded} embedded this run, "
-        f"{skipped} skipped as unchanged ({embedCollection.count_documents({})} total docs)",
+        f"Embedding pipeline run complete in {(runEnd - runStart).total_seconds():.1f}s: "
+        f"{embeddedOk} embedded ({newCount} new / {updatedCount} updated attempted), "
+        f"{failed} failed, {unchangedCount} skipped as unchanged, {deletedCount} deleted "
+        f"({embedCollection.count_documents({})} total docs in {EMBED_COLLECTION})",
         "INFO",
+        "EMBED_PIPELINE",
     )

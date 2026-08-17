@@ -18,9 +18,11 @@ def _scoreValue(candidate: dict, key: str) -> float:
 
 
 def _finalScore(candidate: dict) -> float:
-    total = sum(RANK_WEIGHTS.values()) or 1.0
+    availableSignals = candidate.get("availableSignals") or list(RANK_WEIGHTS.keys())
+    weights = {key: RANK_WEIGHTS[key] for key in availableSignals if key in RANK_WEIGHTS}
+    total = sum(weights.values()) or 1.0
     return round(
-        sum(_scoreValue(candidate, key) * weight for key, weight in RANK_WEIGHTS.items()) / total,
+        sum(_scoreValue(candidate, key) * weight for key, weight in weights.items()) / total,
         2,
     )
 

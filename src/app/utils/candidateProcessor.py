@@ -132,6 +132,10 @@ def _computeConstraintMatchScore(vendor: dict, constraints: dict) -> tuple[float
             if budget.get("max") is not None and price > float(budget["max"]):
                 inRange = False
             _record(matched, failed, notes, "budget", inRange)
+    if constraints.get("locality"):
+        localityScore = _localityScore(vendor, constraints["locality"])
+        localityOk = localityScore > 0
+        _record(matched, failed, notes, "locality", localityOk, [] if localityOk else ["Locality does not match"])
     total = len(matched) + len(failed)
     return (1.0 if total == 0 else len(matched) / total), {
         "matchedConstraints": matched,
@@ -176,6 +180,7 @@ def processCandidates(
             "localityScore": 0.0,
             "distanceScore": 0.0,
             "reviewScore": 0.0,
+            "availableSignals": ["semanticScore", "conceptScore", "constraintMatchScore"],
             "removed": False,
             "removeReason": None,
             "debug": {
@@ -194,11 +199,19 @@ def processCandidates(
             enriched.append(candidate)
             continue
         matchScore, debug = _computeConstraintMatchScore(vendor, constraints)
+        availableSignals = list(candidate["availableSignals"])
+        if getNestedValue(vendor, RATING_PATHS) is not None:
+            availableSignals.append("ratingScore")
+        if getNestedValue(vendor, REVIEW_COUNT_PATHS) is not None:
+            availableSignals.append("reviewScore")
+        if constraints.get("locality"):
+            availableSignals.append("localityScore")
         candidate.update(
             constraintMatchScore=matchScore,
             ratingScore=_vendorRatingScore(vendor),
             reviewScore=_reviewScore(vendor),
             localityScore=_localityScore(vendor, constraints.get("locality")),
+            availableSignals=availableSignals,
             debug=debug,
         )
         enriched.append(candidate)

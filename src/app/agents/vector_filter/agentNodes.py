@@ -3,4 +3,4 @@ from app.state.schemas.graphState import GraphState
 
 
 def vectorFilterNode(state: GraphState) -> GraphState:
-    return {"vectorFilter": vectorFilter(state.get("intent", {}))}
+    return {"vectorFilter": vectorFilter(state.get("intent", {}), query=state.get("query"))}

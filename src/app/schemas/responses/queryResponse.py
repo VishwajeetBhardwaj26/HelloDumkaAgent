@@ -8,4 +8,4 @@ class QueryResponse(BaseModel):
     introduction: str = ""
     closing: str = ""
     pricingNote: str = ""
-
+    answer: str | None = None
